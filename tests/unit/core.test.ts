@@ -26,6 +26,7 @@ const m = project({
     ...base,
     id: i + 1,
     name,
+    logoKey: null,
     kind: i ? 'product' : 'vendor',
     parentId: i ? 1 : null,
     aliases: i === 1 ? ['EPM'] : [],
@@ -110,4 +111,82 @@ it('aceita uma única ferramenta de consulta com IDs e níveis permitidos', () =
   expect(() => validatedCall(m, payload('update', request))).toThrow()
   expect(() => validatedCall(m, payload('searchAnalysts', { ...request, nodes: [999] }))).toThrow()
   expect(() => validatedCall(m, payload('searchAnalysts', { ...request, unsafe: true }))).toThrow()
+})
+
+import { scopeModel } from '../../src/server/scope'
+import { contextSchema } from '../../src/server/recommend'
+it('mantém células vazias para a primeira avaliação e aplica o recorte por coluna', () => {
+  const selection = filterModel(m, { person: '2' })
+  expect(selection.rows).toHaveLength(2)
+  expect(selection.rows[1].grades).toHaveLength(0)
+  expect(filterModel(m, { columns: '2' }).people.map((p) => p.id)).toEqual([2])
+})
+it('separa atividades por produto e identifica quando dividir a demanda', () => {
+  const model = {
+    ...m,
+    types: [...m.types, { id: 2, name: 'Demonstração', active: true }],
+    rows: [
+      { ...m.rows[0], grades: m.rows[0].grades.filter((a) => a.employeeId === 2) },
+      { ...m.rows[1], typeId: 2, type: { id: 2, name: 'Demonstração', active: true } },
+    ],
+  }
+  const c = interpret(model, 'POC de EPM e demonstração de Secret Server').context!
+  expect(c.pairs).toEqual([
+    { node: 2, type: 1 },
+    { node: 3, type: 2 },
+  ])
+  const answer = recommend(model, c)
+  expect(answer.split).toBe(true)
+  expect(answer.matches.map((x) => x.missing.length)).toEqual([1, 1])
+  expect(answer.matches.every((x) => !x.complete)).toBe(true)
+  expect(contextSchema.safeParse({ ...c, pairs: [{ node: 999, type: 1 }] }).success).toBe(false)
+  expect(contextSchema.safeParse({ ...c, min: 1 }).success).toBe(false)
+  expect(interpret(model, 'POC de EPM e conhecimento em Secret Server').context?.pairs?.[1].type).toBe(0)
+  expect(interpret(model, 'E uma POC de outro produto?', c).error).toBeTruthy()
+  expect(interpret(model, 'POC de EPM e demo de Desconhecido').error).toBeTruthy()
+})
+it('filtra o conjunto de candidatos por equipe, departamento e vigência sem inferir nível da certificação', () => {
+  const cert = {
+    ...base,
+    id: 1,
+    name: 'Curso',
+    employeeId: 1,
+    catalogId: 2,
+    issuedAt: stamp,
+    expiresAt: '2027-01-01',
+  }
+  const model = { ...m, credentials: [cert] }
+  const now = Date.parse('2026-10-01')
+  const filtered = scopeModel(model, { team: 1, department: 1, certification: 'Curso' }, now)
+  expect(filtered.people.map((p) => p.id)).toEqual([1])
+  expect(filtered.rows[0].count).toBe(1)
+  expect(recommend(filtered, { nodes: [2], types: [1], min: 4 }).matches).toEqual([])
+  for (const other of [Date.parse('2028-01-01'), Date.parse('2025-01-01')]) {
+    expect(scopeModel(model, { certification: 'Curso' }, other).people).toHaveLength(0)
+  }
+  expect(scopeModel(model, { department: 2, team: 1 }, now).people).toHaveLength(0)
+})
+
+import { activeOnly } from '../../src/server/visibility'
+it('leitura exclui descendentes e eventos de um fabricante desativado', () => {
+  const d = {
+    departments: m.departments,
+    teams: m.teams,
+    people: m.people,
+    types: m.types,
+    assessments: m.assessments,
+    credentials: m.credentials,
+    skills: m.rows,
+    history: [],
+    catalog: m.catalog.map((n) => ({ ...n, active: n.id !== 1 })),
+    events: [
+      { id: 1, date: stamp, source: 'Teste', entity: 'assessment', entityId: 1, action: 'Registro' },
+    ],
+  }
+  const visible = activeOnly(d)
+  expect(visible.catalog).toHaveLength(0)
+  expect(visible.skills).toHaveLength(0)
+  expect(visible.assessments).toHaveLength(0)
+  expect(visible.events).toHaveLength(0)
+  expect(visible.people).toHaveLength(2)
 })

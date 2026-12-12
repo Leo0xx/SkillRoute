@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { Model } from '../domain/project'
-import { contextSchema, type Context } from './recommend'
+import { querySchema, type Context } from './recommend'
 
 export function providerConfig() {
   if (
@@ -28,7 +28,7 @@ const response = z.object({
 })
 export function validatedCall(model: Model, raw: unknown) {
   const call = response.parse(raw).choices[0].message.tool_calls[0].function
-  const parsed = contextSchema.strict().parse(JSON.parse(call.arguments))
+  const parsed = querySchema.strict().parse(JSON.parse(call.arguments))
   if (
     !parsed.nodes.length ||
     parsed.min < 3 ||

@@ -5,10 +5,12 @@ export type Person = Input['people'][number]
 export type Item = Input['catalog'][number]
 export type Grade = Input['assessments'][number]
 export function project(data: Input) {
-  const teams = data.teams.filter(
-    (t) => t.active && data.departments.some((d) => d.id === t.departmentId && d.active),
-  )
-  const people = data.people.filter((p) => p.active && teams.some((t) => t.id === p.teamId))
+  const departments = data.departments.filter((d) => d.active)
+  const activeDepartments = new Set(departments.map((d) => d.id))
+  const teams = data.teams.filter((t) => t.active && activeDepartments.has(t.departmentId))
+  const activeTeams = new Set(teams.map((t) => t.id))
+  const people = data.people.filter((p) => p.active && activeTeams.has(p.teamId))
+  const activePeople = new Set(people.map((p) => p.id))
   const byId = new Map(data.catalog.map((c) => [c.id, c]))
   function path(id: number) {
     const list: Item[] = []
@@ -21,22 +23,27 @@ export function project(data: Input) {
   }
   const catalog = data.catalog.filter((n) => path(n.id).every((n) => n.active))
   const types = data.types.filter((t) => t.active)
+  const activeCatalog = new Set(catalog.map((n) => n.id))
+  const activeTypes = new Map(types.map((t) => [t.id, t]))
   const skills = data.skills.filter(
-    (s) => s.active && catalog.some((n) => n.id === s.catalogId) && types.some((t) => t.id === s.typeId),
+    (s) => s.active && activeCatalog.has(s.catalogId) && activeTypes.has(s.typeId),
   )
-  const assessments = data.assessments.filter(
-    (a) => people.some((p) => p.id === a.employeeId) && skills.some((s) => s.id === a.competencyId),
-  )
+  const bySkill = new Map(skills.map((s) => [s.id, [] as Grade[]]))
+  const assessments = data.assessments.filter((a) => {
+    const bucket = bySkill.get(a.competencyId)
+    if (!bucket || !activePeople.has(a.employeeId)) return false
+    bucket.push(a)
+    return true
+  })
   const credentials = data.credentials.filter(
-    (c) =>
-      c.active && people.some((p) => p.id === c.employeeId) && catalog.some((n) => n.id === c.catalogId),
+    (c) => c.active && activePeople.has(c.employeeId) && activeCatalog.has(c.catalogId),
   )
   const rows = skills.map((s) => {
     const nodes = path(s.catalogId),
       item = nodes.at(-1)!,
       root = nodes[0],
-      type = types.find((t) => t.id === s.typeId)!
-    const grades = assessments.filter((a) => a.competencyId === s.id)
+      type = activeTypes.get(s.typeId)!
+    const grades = bySkill.get(s.id)!
     return {
       ...s,
       nodes,
@@ -49,6 +56,7 @@ export function project(data: Input) {
     }
   })
   return {
+    departments,
     people,
     catalog,
     credentials,

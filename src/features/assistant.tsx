@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { useApp, Contact, PersonLink } from '@/components/shared'
-import { Sparkles, ArrowUp, Square, Copy, Plus, ChevronRight } from 'lucide-react'
+import { useApp, Contact, PersonLink, Select } from '@/components/shared'
+import { Sparkles, ArrowUp, Square, Copy, Plus, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { Answer } from '@/server/recommend'
 import { levels, date } from '@/domain/metrics'
 const examples = [
@@ -11,7 +11,22 @@ const examples = [
 ]
 export function Assistant({ initial, clear }: { initial: string; clear: () => void }) {
   const { m, open, go, notify, data } = useApp()
-  const [chat, update] = useState<{ question: string; answer: Answer }[]>([]),
+  const [department, setDepartment] = useState('')
+  const [team, setTeam] = useState('')
+  const [certification, setCert] = useState('')
+  const activeFilters = [
+    m.departments.find((d) => d.id === +department)?.name,
+    m.teams.find((t) => t.id === +team)?.name,
+    certification,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  function resetScope() {
+    setDepartment('')
+    setTeam('')
+    setCert('')
+  }
+  const [chat, update] = useState<{ question: string; answer: Answer; filters: string }[]>([]),
     [question, set] = useState(''),
     [busy, wait] = useState('')
   const abort = useRef<AbortController | null>(null)
@@ -27,10 +42,22 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: task.signal,
-        body: JSON.stringify({ question: q, previous: chat.at(-1)?.answer.context }),
+        body: JSON.stringify({
+          question: q,
+          scope: {
+            department: Number(department) || undefined,
+            team: Number(team) || undefined,
+            certification: certification || undefined,
+          },
+          previous: chat.at(-1)?.answer.context,
+        }),
       })
       const answer = await res.json()
-      update((prev) => [...prev, { question: q, answer: res.ok ? answer : { message: answer.error } }])
+      if (task.signal.aborted) return
+      update((prev) => [
+        ...prev,
+        { question: q, filters: activeFilters, answer: res.ok ? answer : { message: answer.error } },
+      ])
     } catch {
       if (!task.signal.aborted) notify('Consulta indisponível. Tente novamente.')
     } finally {
@@ -60,6 +87,7 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
           onClick={() => {
             abort.current?.abort()
             update([])
+            resetScope()
             set('')
           }}
         >
@@ -84,9 +112,12 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
           </div>
         </div>
       )}
-      {chat.map(({ question, answer: a }, i) => (
+      {chat.map(({ question, answer: a, filters }, i) => (
         <div key={i} className="stack" ref={i === chat.length - 1 ? bottom : undefined}>
-          <div className="bubble">{question}</div>
+          <div className="bubble">
+            {question}
+            {filters && <small>{filters}</small>}
+          </div>
           <div className="flex between">
             <b>{a.message}</b>
             <button
@@ -96,6 +127,7 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                 navigator.clipboard
                   .writeText(
                     [
+                      filters,
                       a.message,
                       a.describe,
                       ...(a.matches?.map(
@@ -104,7 +136,9 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                           ' · ' +
                           (k.complete ? 'Completa' : 'Parcial'),
                       ) || []),
-                    ].join('\n'),
+                    ]
+                      .filter(Boolean)
+                      .join('\n'),
                   )
                   .then(() => notify('Resposta copiada.'))
               }
@@ -120,6 +154,12 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                 e certificações relevantes.
               </small>
             </>
+          )}
+          {a.split && (
+            <p className="hint">
+              A equipe pode dividir a demanda. Em conjunto, os profissionais abaixo cobrem todos os
+              requisitos.
+            </p>
           )}
           {a.gaps?.map((id) => {
             const row = m.rows.find((r) => r.id === id)
@@ -149,13 +189,16 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                   </span>
                 </div>
                 {k.skills.map((s) => (
-                  <div key={s.skill}>
+                  <div key={s.requirement}>
                     {m.rows.find((r) => r.id === s.skill)?.label}
                     <small>
                       {levels[s.level]} · Validada · {date(s.updated)}
                     </small>
                   </div>
                 ))}
+                {k.missing.length > 0 && (
+                  <small>Sem comprovação nos critérios atuais · {k.missing.join(' + ')}</small>
+                )}
                 <Contact p={p} row={row} />
               </div>
             )
@@ -169,7 +212,7 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                     .matches!.slice(0, 4)
                     .map((p) => p.id)
                     .join(','),
-                  node: String(a.context!.nodes[0]),
+                  node: a.context!.nodes.length === 1 ? String(a.context!.nodes[0]) : '',
                 })
               }
             >
@@ -183,6 +226,41 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
           Consultando competências…
         </div>
       )}
+      <details className="scope">
+        <summary>
+          <SlidersHorizontal /> Filtros da consulta{activeFilters && ' · ' + activeFilters}
+        </summary>
+        <div className="flex wrap">
+          <Select
+            label="Departamento"
+            items={m.departments.map((d) => [d.id, d.name])}
+            value={department}
+            onChange={(v) => {
+              setDepartment(v)
+              setTeam('')
+            }}
+          />
+          <Select
+            label="Equipe"
+            items={m.teams
+              .filter((t) => !department || t.departmentId === +department)
+              .map((t) => [t.id, t.name])}
+            value={team}
+            onChange={setTeam}
+          />
+          <Select
+            label="Certificação vigente"
+            items={[...new Set(m.credentials.map((c) => c.name))].sort().map((name) => [name, name])}
+            value={certification}
+            onChange={setCert}
+          />
+          {activeFilters && (
+            <button className="link" onClick={resetScope}>
+              Limpar filtros
+            </button>
+          )}
+        </div>
+      </details>
       <div className="composer">
         <textarea
           value={question}

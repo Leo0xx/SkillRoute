@@ -1,3 +1,4 @@
+import { VendorMark } from '@/components/vendor-mark'
 import { useState } from 'react'
 import { ReactFlow, Background, Controls, MiniMap, type Node, type Edge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -15,7 +16,7 @@ export default function Graph() {
   const p = m.people.find((p) => 'p' + p.id === selected)
   const nodes: Node[] = [],
     edges: Edge[] = []
-  const add = (id: string, label: string, x: number, y: number, parent?: string) => {
+  const add = (id: string, label: React.ReactNode, x: number, y: number, parent?: string) => {
     nodes.push({
       id,
       data: { label },
@@ -41,7 +42,20 @@ export default function Graph() {
   if (n && r) {
     let parent = ''
     m.path(n.id).forEach((c, i) => {
-      add('n' + c.id, c.name, 0, i * 100, parent)
+      add(
+        'n' + c.id,
+        c.kind === 'vendor' ? (
+          <span className="flex">
+            <VendorMark node={c} />
+            {c.name}
+          </span>
+        ) : (
+          c.name
+        ),
+        0,
+        i * 100,
+        parent,
+      )
       parent = 'n' + c.id
     })
     const y = m.path(n.id).length * 100

@@ -18,3 +18,9 @@ Primeiro o modelo e o vocabulário visual, depois o caminho completo de cadastro
 - src/domain contém a projeção do catálogo, elegibilidade, cobertura, busca e construtor de URL. src/server contém a persistência, políticas HTTP, validação das gravações, recomendação e o adaptador opcional de IA.
 - Prisma acessa o PostgreSQL com pool de cinco conexões por processo. O GET /api/data monta a projeção em transação de leitura repetível. GET /api/history?id= retorna revisões sob demanda. POST /api/data recebe comandos discriminados por entidade. POST /api/assistant valida uma pergunta e o contexto imediato.
 - A interface usa CSS com variáveis e SVG próprios para as visualizações simples. Dependências específicas resolvem acessibilidade dos modais, virtualização e grafo. O lockfile fixa as dependências e o override de effect mantém a linha 3 corrigida. Reavaliar o override e a revisão do engine WebAssembly ao atualizar Prisma.
+
+## Evolução na versão 0.2.0
+
+A projeção operacional indexa pessoas, tipos e avaliações por chave antes de montar as linhas. Em leitura, o servidor aplica essa projeção antes de enviar os dados. O histórico usa páginas de 20 revisões em ordem decrescente de ID. Quando houver mais, passar o valor de `X-Next-Cursor` no parâmetro `before` da próxima consulta. Novos registros na primeira página não deslocam as páginas antigas.
+
+Os parâmetros `columns`, `group` e `axis` descrevem a seleção e as vistas da matriz em links compartilhados. A seleção das pessoas vale também para o CSV. O nível zero permanece distinto da ausência de avaliação. O editor rápido persiste alterações pela mesma transação do painel detalhado. O assistente aceita filtros estruturados opcionais em `scope`, aplicados pelo servidor local.

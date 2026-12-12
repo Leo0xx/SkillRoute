@@ -21,7 +21,7 @@ export type Popup =
   | { kind: 'grade'; person: Person; row: Row }
   | { kind: 'details'; row: Row }
   | { kind: 'palette' | 'settings' }
-  | { kind: 'edit'; entity: string; id?: number }
+  | { kind: 'edit'; entity: string; id?: number; parentId?: number }
 export type Workspace = {
   data: Data
   m: Model

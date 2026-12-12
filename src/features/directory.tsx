@@ -24,7 +24,8 @@ import {
 import { titleFor, inNode, contains } from '@/domain/search'
 import { date, pct, coverage, eligible, levels, statuses, day } from '@/domain/metrics'
 import type { Row, Person } from '@/domain/project'
-import { Distribution, VendorMark, Heatmap } from './dashboard'
+import { VendorMark } from '@/components/vendor-mark'
+import { Distribution, Heatmap } from './dashboard'
 function Back({ text }: { text: string }) {
   const { go, page } = useApp()
   return (
@@ -330,9 +331,11 @@ export function Products() {
       {list.map((node) => {
         const subset = teamRows.filter((r) => inNode(r, node.id))
         const value = coverage(subset)
+        const productCount = m.products.filter((c) => c.parentId === node.id).length
+        const blank = node.kind === 'vendor' && !productCount && !subset.length
         return (
           <button
-            className="panel stack product"
+            className={blank ? 'panel stack product blankVendor' : 'panel stack product'}
             key={node.id}
             onClick={() => {
               set('Competências')
@@ -340,29 +343,35 @@ export function Products() {
             }}
           >
             <div className="flex">
-              <VendorMark node={node} />
+              <VendorMark node={m.path(node.id)[0]} />
               <h2>{node.name}</h2>
               <ChevronRight />
             </div>
-            <small>
-              {node.description ||
-                m
-                  .path(node.id)
-                  .map((v) => v.name)
-                  .join(' › ')}
-            </small>
-            <span>
-              {node.kind === 'vendor'
-                ? m.products.filter((c) => c.parentId === node.id).length + ' produtos'
-                : subset.length + ' competências'}{' '}
-              · {qualified(subset).length} profissionais aptos
-            </span>
-            <div className="flex between">
-              <div className="track">
-                <div style={{ width: (value ?? 0) + '%' }} />
-              </div>
-              <b>{pct(value)}</b>
-            </div>
+            {blank ? (
+              <small>Sem produtos cadastrados</small>
+            ) : (
+              <>
+                <small>
+                  {node.description ||
+                    m
+                      .path(node.id)
+                      .map((v) => v.name)
+                      .join(' › ')}
+                </small>
+                <span>
+                  {node.kind === 'vendor'
+                    ? productCount + (productCount === 1 ? ' produto' : ' produtos')
+                    : subset.length + ' competências'}{' '}
+                  · {qualified(subset).length} profissionais aptos
+                </span>
+                <div className="flex between">
+                  <div className="track">
+                    <div style={{ width: (value ?? 0) + '%' }} />
+                  </div>
+                  <b>{pct(value)}</b>
+                </div>
+              </>
+            )}
           </button>
         )
       })}
@@ -398,7 +407,10 @@ export function Products() {
       <Back text="Produtos" />
       <div className="heading">
         <div>
-          <h1>{n.name}</h1>
+          <div className="flex vendorTitle">
+            <VendorMark node={m.path(n.id)[0]} />
+            <h1>{n.name}</h1>
+          </div>
           <p>
             {m
               .path(n.id)
@@ -441,49 +453,66 @@ export function Products() {
       </div>
       {f.team && <small>Equipe · {m.teams.find((t) => t.id === +f.team)?.name}</small>}
       {cards}
-      <Tabs
-        items={['Competências', 'Pessoas', 'Cobertura', 'Certificações']}
-        active={tab}
-        change={set}
-      />
-      {tab === 'Pessoas' ? (
-        <div className="cards">
-          {people.map((p) => (
-            <PersonCard
-              key={p.id}
-              p={p}
-              rows={rows.filter((r) => r.grades.some((a) => a.employeeId === p.id && eligible(a)))}
-            />
-          ))}
-          {!people.length && <Empty />}
-        </div>
-      ) : (
-        <div className="panel">
-          {tab === 'Cobertura' ? (
-            <>
-              <Heatmap rows={rows} />
-              <Distribution rows={rows} />
-            </>
-          ) : tab === 'Certificações' ? (
-            <Credentials node={n.id} />
-          ) : (
-            <>
-              {rows.map((r) => (
-                <button
-                  key={r.id}
-                  className="result line"
-                  onClick={() => open({ kind: 'details', row: r })}
-                >
-                  {r.item.name} · {r.type.name}
-                  <span>
-                    {r.count} aptos / meta {r.target} <ChevronRight />
-                  </span>
-                </button>
-              ))}
-              {!rows.length && <Empty />}
-            </>
+      {n.kind === 'vendor' && !rows.length && !list.length ? (
+        <div className="panel stack">
+          <Empty>Este fabricante ainda não tem produtos ou competências cadastrados.</Empty>
+          {data.write && (
+            <button
+              className="btn"
+              onClick={() => open({ kind: 'edit', entity: 'catalog', parentId: n.id })}
+            >
+              <Plus />
+              Cadastrar primeiro produto
+            </button>
           )}
         </div>
+      ) : (
+        <>
+          <Tabs
+            items={['Competências', 'Pessoas', 'Cobertura', 'Certificações']}
+            active={tab}
+            change={set}
+          />
+          {tab === 'Pessoas' ? (
+            <div className="cards">
+              {people.map((p) => (
+                <PersonCard
+                  key={p.id}
+                  p={p}
+                  rows={rows.filter((r) => r.grades.some((a) => a.employeeId === p.id && eligible(a)))}
+                />
+              ))}
+              {!people.length && <Empty />}
+            </div>
+          ) : (
+            <div className="panel">
+              {tab === 'Cobertura' ? (
+                <>
+                  <Heatmap rows={rows} />
+                  <Distribution rows={rows} />
+                </>
+              ) : tab === 'Certificações' ? (
+                <Credentials node={n.id} />
+              ) : (
+                <>
+                  {rows.map((r) => (
+                    <button
+                      key={r.id}
+                      className="result line"
+                      onClick={() => open({ kind: 'details', row: r })}
+                    >
+                      {r.item.name} · {r.type.name}
+                      <span>
+                        {r.count} aptos / meta {r.target} <ChevronRight />
+                      </span>
+                    </button>
+                  ))}
+                  {!rows.length && <Empty />}
+                </>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 import { useApp, Empty, Select, type Params } from '@/components/shared'
 import { coverage, levels, number, pct, eligible, date } from '@/domain/metrics'
-import type { Item, Row } from '@/domain/project'
+import { VendorMark } from '@/components/vendor-mark'
+import type { Row } from '@/domain/project'
 import { filterModel, inNode } from '@/domain/search'
 function Waves() {
   return (
@@ -62,14 +63,6 @@ export function Spark({ points, id }: { points: number[]; id: string }) {
       <path d={line + 'L100 40H0Z'} fill={'url(#' + id + ')'} />
       <path d={line} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none" />
     </svg>
-  )
-}
-export function VendorMark({ node }: { node: Item }) {
-  const colors = ['#7143cd', '#ed535a', '#2681db', '#0b9ad1', '#223356', '#0db67f', '#db4658', '#de523e']
-  return (
-    <span className="vendorMark" style={{ background: colors[(node.id - 1) % colors.length] }}>
-      {node.name[0]}
-    </span>
   )
 }
 export function Distribution({ rows }: { rows: Row[] }) {
@@ -162,6 +155,7 @@ export function Heatmap({ rows, small = false }: { rows: Row[]; small?: boolean 
                   .join(' › ')}
               >
                 {n.name}
+                {!small && n.parentId && <small>{m.path(n.id)[0].name}</small>}
               </td>
               {types.map((t) => {
                 const r = rows.find((r) => r.typeId === t.id && r.catalogId === n.id)
@@ -170,6 +164,7 @@ export function Heatmap({ rows, small = false }: { rows: Row[]; small?: boolean 
                     {r ? (
                       <button
                         className={'heatCell h' + Math.min(Math.floor((3 * r.count) / r.target), 4)}
+                        aria-label={r.label + ' · ' + r.count + ' aptos · Meta ' + r.target}
                         title={r.label + ' · Meta ' + r.target}
                         onClick={() => open({ kind: 'details', row: r })}
                       >

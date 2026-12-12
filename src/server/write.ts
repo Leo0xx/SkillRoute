@@ -1,3 +1,4 @@
+import { brands } from '../domain/vendors'
 import { z } from 'zod'
 import { db } from './db'
 import { snapshot } from './repository'
@@ -15,6 +16,10 @@ const command = z.discriminatedUnion('entity', [
     entity: z.literal('catalog'),
     parentId: id.nullable(),
     kind: z.enum(['vendor', 'product', 'module', 'area']),
+    logoKey: z
+      .string()
+      .refine((key) => key === 'none' || brands.some((b) => b.file === key))
+      .nullish(),
     aliases: z.array(name).max(12),
     description: z.string().max(400),
   }),
@@ -35,8 +40,8 @@ const command = z.discriminatedUnion('entity', [
     competencyId: id,
     level: z.number().int().min(0).max(4),
     status: z.enum(Object.keys(statuses) as [keyof typeof statuses]),
-    notes: z.string().max(800),
-    evidence: z.string().max(400),
+    notes: z.string().max(800).optional(),
+    evidence: z.string().max(400).optional(),
     previous: z.iso.datetime().nullable(),
   }),
   named.extend({
@@ -70,8 +75,8 @@ export async function write(input: unknown) {
         const values = {
           level,
           status,
-          notes,
-          evidence,
+          notes: notes ?? prev?.notes ?? '',
+          evidence: evidence ?? prev?.evidence ?? '',
           reviewAt: new Date(Date.now() + skill.reviewDays * day),
         }
         result = await tx.assessment.upsert({
@@ -133,7 +138,8 @@ export async function write(input: unknown) {
                   : !!parent
             )
               throw new Invalid('Selecione o item superior correto.')
-            const data = { name, active, kind, parentId, aliases, description }
+            if (kind !== 'vendor' && c.logoKey) throw new Invalid('O logo pertence ao fabricante.')
+            const data = { name, active, kind, parentId, aliases, description, logoKey: c.logoKey }
             result = id ? await tx.catalog.update({ where, data }) : await tx.catalog.create({ data })
             break
           }

@@ -10,6 +10,14 @@ Escopo inicial no [Figma](https://www.figma.com/design/rbj01eCALW7CggZKZx1Hsv) i
 
 ## Implementação
 
-Tokens e breakpoints em src/app/style.css, ícone em src/app/icon.svg e public/brand.svg. Barra lateral recolhível, cabeçalho translúcido, busca global por Ctrl ou Cmd + K, foco visível, modais Radix, mensagens de confirmação e navegação móvel por menu. Gráficos SVG e CSS usam as consultas compartilhadas. As iniciais são geradas localmente. As ondas no campo do assistente são vetoriais. O modo do sistema é resolvido antes da hidratação e acompanha a preferência do dispositivo. Os filtros salvos e a aparência ficam no navegador.
+Tokens e breakpoints em src/app/style.css, ícone em src/app/icon.svg e public/brand.svg. Barra lateral recolhível, cabeçalho translúcido, busca global por Ctrl ou Cmd + K, foco visível, modais Radix, mensagens de confirmação e navegação móvel por menu. Gráficos SVG e CSS usam as consultas compartilhadas. Os avatares das pessoas usam iniciais geradas localmente. As ondas no campo do assistente são vetoriais. A resolução do tema ocorre antes da hidratação. Sem preferência salva, `prefers-color-scheme` define o primeiro valor de `localStorage.theme` como `light` ou `dark`. A chave preserva escolhas anteriores. Somente a opção explícita `system` acompanha mudanças em tempo real. Abas da mesma origem e perfil sincronizam a escolha via evento storage. A escolha é compartilhada por quem usa o mesmo perfil. Bloquear o armazenamento mantém o tema da sessão atual, sem garantia após recarregar. Limpar os dados do site reinicia a detecção.
+
+## Marcas de fabricantes
+
+`VendorMark` exibe os arquivos originais locais do segundo pacote, sem conversão, filtros de cor ou opacidade. A interface usa contenção proporcional e compensa o espaço transparente interno de cada imagem. Arquivos com larguras diferentes usam caixas distintas para símbolos e marcas horizontais. O texto adjacente identifica o fabricante mesmo quando a arte original tem pouco contraste. O ícone de edifício indica fabricante desconhecido, opção neutra ou erro de carregamento.
+
+- Proofpoint usa `Proofpoint-black.png` no tema claro e `Proofpoint-white.png` no escuro, inclusive ao alternar com o menu.
+- Parallels mantém uma pequena base branca somente no escuro para o texto preto. As demais marcas têm fundo transparente nos dois temas. Manter inclusive as tonalidades escuras e amarelas dos originais.
+- Conferir [claro](docs/screenshots/vendors-light.png) e [escuro](docs/screenshots/vendors-dark.png). A biblioteca Figma inicial continua como referência e não inclui esta atualização do catálogo.
 
 O plano do Figma aceitou um modo por coleção. Foram criadas duas coleções de cores com nomes semânticos equivalentes. O protótipo tem variantes de botão, nível, navegação e campo. O arquivo apresenta uma seleção de componentes. O inventário completo de estados, vistas responsivas e documentação visual continua em aberto.

@@ -1,6 +1,6 @@
 # SkillRoute
 
-Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Primeira entrega funcional, com dados fictícios e sem autenticação ou RBAC individual.
+Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.2.0, com dados fictícios e sem autenticação ou RBAC individual.
 
 ![Visão geral do SkillRoute](docs/screenshots/overview-1920.png)
 
@@ -23,6 +23,22 @@ Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Use exatamente a origem d
 
 Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de `npm run db:setup` em Linux. Ele usa a mesma revisão do engine Prisma via WebAssembly. Nesse ambiente, para gerar o cliente durante o build sem tentar baixar o mecanismo nativo, use `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npm run build`. Não use esse ajuste com migrate deploy nativo.
 
+## Atualizar uma demonstração da versão 0.1.0
+
+Faça backup conforme [DEPLOYMENT.md](DEPLOYMENT.md). Pare o servidor web, mantenha o banco ativo e use a mesma base local de demonstração. Confira APP_MODE=development e DEMO_DATA=true.
+
+```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy
+npm run db:vendors
+npm run dev
+```
+
+Com o mecanismo WebAssembly, substitua os dois comandos `npx prisma` por `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npx prisma generate` e `node prisma/deploy-wasm.mjs`. A extensão do exemplo associa as imagens locais e inclui fabricantes ausentes, sem recriar os produtos ou as notas. O script é exclusivo para a carga fictícia. A migration sozinha adiciona o campo opcional de logo.
+
+A primeira visita lê a preferência que o navegador informa e grava Claro ou Escuro neste perfil. Para acompanhar mudanças do dispositivo, selecione Sistema. Veja o catálogo [claro](docs/screenshots/vendors-light.png) e [escuro](docs/screenshots/vendors-dark.png).
+
 ## Experimentar o fluxo
 
 1. Abra Skills Matrix e filtre por SentinelOne, AI Security, Apresentação técnica e nível mínimo Autônomo. Em Filtros, selecione Validada.
@@ -30,6 +46,9 @@ Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de
 3. Prepare o contato pelo Teams e edite a mensagem. Para os endereços fictícios a abertura é desabilitada.
 4. Na visão geral, pergunte “Quem pode apresentar SentinelOne AI Security?” e depois “E quem poderia fazer uma POC?”. Teste “Implementação de Delinea EPM” para o caso sem cobertura.
 5. Em Cadastros, crie fabricantes, produtos, módulos, atividades e colaboradores. Cadastre a competência vinculando item e tipo. Registre a avaliação na matriz. Use Ctrl + K ou Cmd + K para navegar.
+6. Em Produtos, abra um fabricante sem produtos e use Cadastrar primeiro produto. Para escolher ou remover um logo, edite o fabricante em Cadastros.
+7. Em Skills Matrix, escolha as pessoas em Colunas, mude o agrupamento, abra o [mapa por fabricante](docs/screenshots/map-vendors.png) e clique nas células. Em Tabela, Edição rápida troca o nível ou a validação sem reescrever as evidências.
+8. No assistente, experimente “POC de SentinelOne AI Security e demonstração de AI SIEM”. Em Filtros da consulta, selecione equipe ou certificação vigente e envie uma nova pergunta.
 
 ## Verificação
 

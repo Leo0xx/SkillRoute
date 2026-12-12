@@ -1,3 +1,5 @@
+import { VendorMark } from '@/components/vendor-mark'
+import { brands } from '@/domain/vendors'
 import { useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { useApp, Select, Modal, SearchBox, Empty } from '@/components/shared'
@@ -89,7 +91,7 @@ export function Admin() {
     </div>
   )
 }
-export function EditModal({ entity, id }: { entity: string; id?: number }) {
+export function EditModal({ entity, id, parentId }: { entity: string; id?: number; parentId?: number }) {
   const { data, save } = useApp()
   const records = useRecords()
   const item =
@@ -102,7 +104,10 @@ export function EditModal({ entity, id }: { entity: string; id?: number }) {
       Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v),
     ]),
   )
-  const [kind, set] = useState(values.kind || 'vendor'),
+  if (parentId) values.parentId = String(parentId)
+  const [logo, choose] = useState(values.logoKey || '')
+  const [name, rename] = useState(values.name || '')
+  const [kind, set] = useState(values.kind || (parentId ? 'product' : 'vendor')),
     [error, fail] = useState(''),
     [busy, wait] = useState(false)
   const input = (k: string, label: string, type = 'text', optional = false, fallback = '') => (
@@ -111,6 +116,7 @@ export function EditModal({ entity, id }: { entity: string; id?: number }) {
       <input
         name={k}
         type={type}
+        onChange={k === 'name' ? (e) => rename(e.target.value) : undefined}
         required={!optional}
         min={type === 'number' ? 1 : undefined}
         defaultValue={type === 'date' ? values[k]?.slice(0, 10) : (values[k] ?? fallback)}
@@ -147,6 +153,7 @@ export function EditModal({ entity, id }: { entity: string; id?: number }) {
           }
           if (entity === 'catalog') {
             body.kind = kind
+            body.logoKey = kind === 'vendor' ? logo || null : null
             body.aliases = String(body.aliases)
               .split(',')
               .map((a) => a.trim())
@@ -197,6 +204,25 @@ export function EditModal({ entity, id }: { entity: string; id?: number }) {
                 onChange={set}
               />
             </label>
+            {kind === 'vendor' && (
+              <div className="flex vendorTitle">
+                <VendorMark node={{ name, logoKey: logo }} />
+                <label>
+                  Logo do fabricante
+                  <Select
+                    label="Logo do fabricante"
+                    all={false}
+                    items={[
+                      ['', 'Automático pelo nome'],
+                      ['none', 'Ícone neutro'],
+                      ...brands.map((b) => [b.file, b.name] as [string, string]),
+                    ]}
+                    value={logo}
+                    onChange={choose}
+                  />
+                </label>
+              </div>
+            )}
             {['product', 'module'].includes(kind) &&
               relation(
                 'parentId',

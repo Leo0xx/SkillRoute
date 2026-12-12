@@ -1,13 +1,16 @@
 import { providerConfig } from '@/server/provider'
-import { readAll } from '@/server/repository'
+import { activeOnly } from '@/server/visibility'
+import { readAll, serialize } from '@/server/repository'
 import { writable, guard, fail, ok, demo } from '@/server/policy'
 import { write, Invalid } from '@/server/write'
 export async function GET(req: Request) {
   try {
+    const canWrite = writable(req)
+    const data = await readAll()
     return ok({
-      ...(await readAll()),
+      ...(canWrite ? data : activeOnly(serialize(data))),
       provider: !!providerConfig(),
-      write: writable(req),
+      write: canWrite,
       demo: demo(),
       teamsEnabled: !demo() && process.env.TEAMS_ENABLED === 'true',
       tenant: process.env.TEAMS_TENANT_ID,

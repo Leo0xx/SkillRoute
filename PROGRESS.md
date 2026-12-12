@@ -1,12 +1,21 @@
 # SkillRoute • ponto de retomada
 
-Atualizado em 12 de dezembro de 2026. Primeira entrega vertical, versão 0.1.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+Atualizado em 12 de dezembro de 2026. Versão 0.2.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+
+## Entregue nesta etapa
+
+- Catálogo com os 26 PNG e WebP fornecidos para 25 fabricantes. Todos os arquivos do segundo ZIP foram preservados byte a byte. Lenovo e ExaGrid incluídos. Proofpoint alterna entre os dois originais. Só Parallels recebe fundo branco no tema escuro. Sem recoloração em qualquer tema. [Claro](docs/screenshots/vendors-light.png) e [escuro](docs/screenshots/vendors-dark.png).
+- Tema detectado antes da primeira renderização e gravado por perfil do navegador. A opção Sistema é dinâmica. Sem sincronização de preferência entre dispositivos. Com armazenamento bloqueado a preferência dura até recarregar.
+- Vínculo da marca em Cadastros com prévia, herança pelos descendentes e atalho para o primeiro produto. O exemplo mantém 23 produtos e 1.610 avaliações. Os 14 fabricantes adicionais não receberam produtos ou competências inventadas.
+- [Matriz](docs/screenshots/skills-1280.png) com colunas selecionáveis, agrupamento por fabricante ou produto, recolhimento, edição rápida em formulário acima da grade e [três opções de mapa](docs/screenshots/map-vendors.png). Visualização de revisões em páginas de 20. A lista de pessoas pode incluir uma pessoa ainda sem nota.
+- Assistente local com requisitos separados por produto, indicação de lacunas individuais e divisão quando a equipe cobre a demanda em conjunto. Seletores de equipe, departamento e certificação vigente.
+- Menos varreduras na montagem da matriz. O servidor remove inativos e seus descendentes em leitura e restringe o acesso às revisões.
 
 ## Implementado
 
 | Área | Estado desta entrega |
 | --- | --- |
-| Fundação | Next.js App Router, TypeScript strict, PostgreSQL 17, Prisma 7, migration inicial, seed sem sobrescrita e restrições de integridade |
+| Fundação | Next.js App Router, TypeScript strict, PostgreSQL 17, Prisma 7, duas migrations, seed sem sobrescrita e restrições de integridade |
 | Visual | Marca, Inter local, temas claro, escuro e sistema, navegação recolhível, paleta Ctrl/Cmd + K, busca, estados de carregamento e erro, diálogos e drawer |
 | Administração | Cadastro, edição e inativação de departamentos, equipes, pessoas, catálogo hierárquico, tipos, competências, metas e credenciais |
 | Matriz | Tabela virtualizada, árvore expansível, mapa de calor, busca, filtros combináveis, URL compartilhável, preferências locais, CSV, edição pelo drawer e histórico de avaliações |
@@ -21,24 +30,30 @@ Atualizado em 12 de dezembro de 2026. Primeira entrega vertical, versão 0.1.0. 
 - Aplicação single-tenant sem conta fictícia. Desenvolvimento administrativo só no loopback com dados de demonstração. Read-only por padrão. A manutenção restrita depende de segregação de infraestrutura.
 - Catálogo unificado em árvore e avaliações únicas por pessoa e competência. O cálculo de cobertura considera somente metas obrigatórias e pessoas ativas com nível 3 ou 4, validação vigente e meta atingida. Períodos históricos anteriores à carga são ilustrativos. Nenhum resultado de recomendação é gerado pelo seed fora das avaliações.
 - CSS com tokens, Radix para sobreposições, SVG para gráficos e React Flow para o grafo. [Figma](https://www.figma.com/design/rbj01eCALW7CggZKZx1Hsv?node-id=3-2) tem amostras de biblioteca e fluxo navegável em oito quadros. O plano aceitou apenas um modo por coleção, por isso há duas coleções.
-- A API entrega uma projeção integral para a escala da demonstração. O filtro interativo usa essa projeção no cliente. A recomendação e as mutações passam pelo servidor. Sem sincronização ao vivo entre abas. Recarregar para receber alterações de outra sessão.
+- A API de consulta ainda entrega todos os registros operacionais ativos de uma vez. A administração local recebe também os inativos. O filtro interativo usa essa projeção no cliente. A recomendação e as mutações passam pelo servidor. Apenas o tema sincroniza ao vivo entre abas. Recarregar para receber alterações de outra sessão.
 - O mecanismo nativo do Prisma recebeu HTTP 403 neste ambiente. A alternativa WebAssembly oficial da mesma revisão aplicou o SQL e registrou a migração em _prisma_migrations. O Docker usa o output standalone e uma CA temporária de build quando o proxy exige.
 - Não houve envio de mensagens nem conexão com provedor de IA ou tenant real. A consulta à documentação da Microsoft não pôde ser concluída aqui. Ver INTEGRATIONS.md e AI_ARCHITECTURE.md.
 - O escopo é incremental. Os requisitos das fases 0 a 5 ainda não estão integralmente cobertos, em especial acessibilidade auditada, performance em volume e governança.
 
 ## Validação local
 
-- TypeScript strict, build de produção e sete testes unitários. Auditoria npm sem vulnerabilidades reportadas após atualização indireta de effect.
-- Playwright em Chromium. Quatro larguras com dez rotas cada, sem overflow horizontal da página. Testes de navegação, tema, paleta, catálogo, grafo, filtros, árvore, pessoa, contato, conversa, pergunta subsequente e ausência de cobertura.
-- Em banco descartável, cadastro hierárquico pela API, rejeição de nível inválido e conflito, edição e inativação de equipe pela UI, gravação de avaliação, persistência após reload, revisão e recálculo da métrica. Em processo separado, POST de mutação recusado com 403 em leitura.
-- Build Docker local, consulta com HTTP 200 na instância de leitura, backup e restauração em outra base com 1.610 avaliações. Capturas em [docs/screenshots](docs/screenshots). Não foram feitos testes de carga, de penetração ou de integração real com ferramentas corporativas.
+- TypeScript estrito, formatação, build otimizado do Next.js sem avisos de compilação e 12 testes unitários. A auditoria npm não apontou vulnerabilidades.
+- Playwright em Chromium, 23 cenários em três execuções por modo. Os 14 cenários gerais incluem 10 rotas a 390, 820, 1280 e 1920 px, navegação, aparência, histórico de preferência, CSV, assistente e mapas. Os seis cenários de escrita usam base descartável com as duas migrations. Os três de leitura verificam bloqueio HTTP 403, visibilidade dos registros e sigilo das observações.
+- Verificação visual e automatizada das duas paletas, caminhos originais, bytes servidos, ausência de filtros e transparência. Conferidos também dois perfis, troca do sistema, abas e armazenamento indisponível. O teste de captura espera a decodificação dos logos visíveis.
+- Atualização da base local com backup prévio, execução repetida da extensão sem duplicação e carga em base nova. Testados os vínculos de logo e produto, rejeição de caminho inválido, nível zero, conflito de atualização, recálculo e paginação sem repetição. As escritas de teste não atingiram a demonstração principal.
+- Banco PostgreSQL local em Docker. O build desta etapa foi executado com Node no host. O contêiner web da versão anterior foi parado. A imagem web atual precisa ser reconstruída e validada antes do uso via Compose. A versão anterior já havia passado por backup e restauração.
 
-## Próximas prioridades
+## Em andamento e pontos de atenção
 
-1. Fechar as lacunas da matriz. Implementar seletor de colunas, alternância de eixos do heatmap, agrupamento recolhível na tabela e edição inline. Revisar acessibilidade com leitor de tela e aumentar a cobertura móvel de formulários.
-2. Evoluir a interpretação de demandas com várias atividades e produtos, filtros por equipe e certificação, esclarecimento de ambiguidades e homologação controlada do provedor. Medir custo e latência. Validar Teams com UPN autorizado e documentação oficial disponível.
-3. Reduzir a projeção de leitura, paginar dados e histórico, enriquecer o grafo, o histórico individual, as visualizações de cobertura e o inventário no Figma.
-4. Implementar importação guiada CSV/XLSX com preview, validações e transações, exportação XLSX, relatórios e trilhas de aprendizagem. Completar ciclo de vida das credenciais.
-5. Revisar SECURITY.md e DEPLOYMENT.md antes de uso interno. Falta aprovar rede, TLS, backups agendados, retenção, acesso de manutenção e controles de produção.
+1. Antes de um piloto, priorizar políticas de acesso, segregação de manutenção, TLS, restrição de rede, retenção, restauração agendada e testes de carga. O diretório continua expondo contatos dos ativos na rede onde for executado. Manter no loopback com dados fictícios.
+2. Na busca, termos desconhecidos junto de um fabricante conhecido ainda podem gerar resultados amplos. O suporte a pares diferentes por produto é do interpretador local. Filtros de pessoa são seletores. Validar documentação e fluxo de Teams com UPN autorizado, provedor de IA real somente após aprovação.
+3. O uso de cores originais reduz o contraste de algumas marcas. O nome textual segue visível. O Figma inicial ainda não espelha esta versão. Revisar acessibilidade com leitor de tela, formulários móveis e desempenho do mapa com muitas pessoas.
+4. Completar o ciclo de vida das credenciais, detalhamento do grafo, relatórios, histórico individual e paginação principal da API. O editor rápido fica acima da tabela. Edição diretamente dentro de cada célula continua pendente.
 
-Para retomar, executar o README, revisar o estado do banco e selecionar um item desta lista. Não apagar o volume de dados para testar.
+## Ainda não iniciado
+
+Importação guiada CSV/XLSX, exportação XLSX e PDF, trilhas de aprendizagem, streaming e feedback de conversa, homologação corporativa. Autenticação, Active Directory e RBAC individual ficam para uma decisão futura.
+
+## Retomada
+
+Abrir README.md, verificar o banco com `docker compose ps` e iniciar a aplicação com `npm run dev`. Para base da versão 0.1, seguir a seção de atualização do README. Não apagar o volume. Próxima prioridade de produto sugerida é impedir recomendações para produtos desconhecidos, com perguntas de esclarecimento e testes de regressão. Em seguida, iniciar a prévia de importação com validação em base descartável. Consulte ROADMAP.md para as demais fases.

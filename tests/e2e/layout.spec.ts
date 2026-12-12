@@ -23,6 +23,14 @@ for (const width of [390, 820, 1280, 1920]) {
       await page.locator('main h1').first().waitFor()
       await page.evaluate(() => document.fonts.ready)
       if (route === 'graph') await page.locator('.react-flow__node').first().waitFor()
+      await page.evaluate(async () => {
+        const inView = Array.from(document.images).filter((img) => {
+          const { width, height, top, left } = img.getBoundingClientRect()
+          return width && height && top < window.innerHeight && left < window.innerWidth
+        })
+        await Promise.all(inView.map((img) => img.decode()))
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      })
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth), route)
         .toBeLessThanOrEqual(width)
@@ -30,10 +38,13 @@ for (const width of [390, 820, 1280, 1920]) {
         process.env.CAPTURE === 'true' &&
         (!route ||
           (width === 1280 && ['skills', 'products', 'people', 'graph', 'assistant'].includes(route)))
-      )
+      ) {
+        // Let Chromium finish compositing the large transparent PNGs before capturing.
+        await page.waitForTimeout(650)
         await page.screenshot({
           path: 'docs/screenshots/' + (route || 'overview') + '-' + width + '.png',
         })
+      }
     }
     expect(errors).toEqual([])
   })

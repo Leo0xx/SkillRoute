@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
-import { Download, SlidersHorizontal, Share2, Bookmark, Plus, Minus, ArrowDownUp } from 'lucide-react'
+import { preference, persist } from '@/domain/preferences'
+import { useEffect, useState } from 'react'
+import { VendorMark } from '@/components/vendor-mark'
+import { Table } from './matrix-table'
+import { ColumnPicker } from './matrix-tools'
+import { Download, SlidersHorizontal, Share2, Bookmark } from 'lucide-react'
 import {
   useApp,
   Modal,
@@ -16,31 +19,46 @@ import {
 import type { Person, Row } from '@/domain/project'
 import { date, statuses, levels, eligible, coverage, pct, risk } from '@/domain/metrics'
 import { filterModel, inNode } from '@/domain/search'
-import { Heatmap } from './dashboard'
+import { MatrixHeatmap } from './heatmaps'
 export function GradeModal({ p, row }: { p: Person; row: Row }) {
   const { save, data } = useApp()
   const a = data.assessments.find((a) => a.competencyId === row.id && a.employeeId === p.id)
   const [history, set] = useState<
     {
+      id: number
       level: number
       status: keyof typeof statuses
       date: string
-      notes: string
-      evidence: string
+      notes?: string
+      evidence?: string
       source: string
     }[]
   >([])
   const [error, fail] = useState(''),
     [busy, wait] = useState(false)
+  const [cursor, more] = useState('')
+  const [loading, load] = useState(false)
+  async function revisions(id: number, before: string, signal?: AbortSignal) {
+    load(true)
+    fail('')
+    try {
+      const r = await fetch('/api/history?id=' + id + (before ? '&before=' + before : ''), { signal })
+      if (!r.ok) throw Error()
+      const page = await r.json()
+      if (signal?.aborted) return
+      set((records) => (before ? [...records, ...page] : page))
+      more(r.headers.get('X-Next-Cursor') || '')
+    } catch {
+      if (!signal?.aborted) fail('Histórico indisponível.')
+    } finally {
+      if (!signal?.aborted) load(false)
+    }
+  }
   useEffect(() => {
-    if (a)
-      fetch('/api/history?id=' + a.id)
-        .then((r) => {
-          if (!r.ok) throw Error()
-          return r.json()
-        })
-        .then(set)
-        .catch(() => fail('Histórico indisponível.'))
+    if (!a) return
+    const controller = new AbortController()
+    void revisions(a.id, '', controller.signal)
+    return () => controller.abort()
   }, [a])
   return (
     <Modal drawer title="Avaliação de competência">
@@ -116,8 +134,8 @@ export function GradeModal({ p, row }: { p: Person; row: Row }) {
         </form>
       )}
       <h3>Histórico</h3>
-      {history.map((h, i) => (
-        <div className="line" key={i}>
+      {history.map((h) => (
+        <div className="line" key={h.id}>
           {levels[h.level]} · {statuses[h.status]}
           <small>
             {date(h.date)} · {h.source}
@@ -126,6 +144,12 @@ export function GradeModal({ p, row }: { p: Person; row: Row }) {
           {h.evidence && <small>{h.evidence}</small>}
         </div>
       ))}
+      {loading && <small role="status">Carregando histórico…</small>}
+      {a && !loading && (cursor || (!history.length && error)) && (
+        <button className="link" onClick={() => revisions(a.id, cursor)}>
+          {cursor ? 'Ver revisões anteriores' : 'Tentar novamente'}
+        </button>
+      )}
       {!a && <small>Sem avaliações anteriores.</small>}
     </Modal>
   )
@@ -136,7 +160,22 @@ export function Matrix() {
     analytics = page !== 'skills'
   const [more, toggle] = useState(false)
   const [saved, store] = useState('')
-  useEffect(() => store(localStorage.getItem('filters') || ''), [])
+  const storageKey = 'filters:' + page
+  useEffect(() => {
+    const saved = preference(storageKey) || (page === 'skills' ? preference('filters') : null)
+    if (saved)
+      try {
+        const v = JSON.parse(saved)
+        if (
+          v &&
+          typeof v === 'object' &&
+          !Array.isArray(v) &&
+          Object.values(v).every((x) => typeof x === 'string')
+        )
+          store(saved)
+      } catch {}
+  }, [storageKey, page])
+  const available = f.columns ? filterModel(m, { ...f, columns: '' }).people : null
   const { people, rows: filteredRows } = filterModel(m, { ...f, gap: gaps ? f.gap || 'all' : f.gap })
   const rows = f.uncovered
     ? filteredRows.filter(
@@ -150,7 +189,11 @@ export function Matrix() {
       )
     : filteredRows
   function change(o: Params) {
-    go(page, { ...f, ...o }, true)
+    go(
+      page,
+      { ...f, ...o, ...(['team', 'department', 'person'].some((k) => k in o) ? { columns: '' } : {}) },
+      true,
+    )
   }
   const products = m.products.filter((n) => !f.vendor || String(n.parentId) === f.vendor)
   const view = f.view || (analytics ? 'coverage' : 'table')
@@ -232,7 +275,8 @@ export function Matrix() {
             title="Salvar filtros neste navegador"
             onClick={() => {
               const v = JSON.stringify(f)
-              localStorage.filters = v
+              if (!persist(storageKey, v))
+                return notify('Este navegador bloqueou o armazenamento local.')
               store(v)
               notify('Filtros salvos neste navegador.')
             }}
@@ -315,6 +359,18 @@ export function Matrix() {
             {people.length === 1 ? 'pessoa' : 'pessoas'}{' '}
             {analytics && !gaps && ' · ' + pct(coverage(rows))}
           </small>
+          {!analytics && (
+            <ColumnPicker
+              available={available ?? people}
+              visible={people}
+              apply={(columns) => change({ columns })}
+            />
+          )}
+          {f.columns && (
+            <button className="link" onClick={() => change({ columns: '' })}>
+              Todas as colunas ×
+            </button>
+          )}
           {f.uncovered && <span className="pill">Produtos sem cobertura</span>}
           {f.valid && (
             <button className="link" onClick={() => change({ valid: '' })}>
@@ -339,7 +395,7 @@ export function Matrix() {
         {!rows.length || !people.length ? (
           <Empty />
         ) : view === 'heat' ? (
-          <Heatmap rows={rows} />
+          <MatrixHeatmap rows={rows} people={people} />
         ) : view === 'tree' ? (
           <Tree rows={rows} />
         ) : analytics ? (
@@ -351,145 +407,6 @@ export function Matrix() {
     </>
   )
 }
-function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
-  const { open, go, m } = useApp()
-  const all = new Set(m.assessments.map((a) => a.employeeId + '-' + a.competencyId))
-  const ref = useRef<HTMLDivElement>(null)
-  const [dense, compact] = useState(false),
-    [sort, order] = useState(false),
-    [size, set] = useState(110)
-  const items = sort ? rows.slice().sort((a, b) => a.label.localeCompare(b.label)) : rows
-  const height = dense ? 40 : 58
-  const virt = useVirtualizer({
-    count: items.length,
-    getScrollElement: () => ref.current,
-    estimateSize: () => height,
-    overscan: 6,
-  })
-  useEffect(() => {
-    virt.measure()
-  }, [height, virt])
-  return (
-    <>
-      <div className="flex between wrap">
-        <div className="levelLegend">
-          {levels.map((v, i) => (
-            <span key={v}>
-              <i style={{ background: 'var(--l' + i + ')' }} />
-              {i} {v}
-            </span>
-          ))}
-          <span>— Não avaliado</span>
-        </div>
-        <div className="flex">
-          <button className="icon" title="Reduzir colunas" onClick={() => set(Math.max(84, size - 12))}>
-            <Minus />
-          </button>
-          <button className="icon" title="Ampliar colunas" onClick={() => set(Math.min(210, size + 12))}>
-            <Plus />
-          </button>
-          <button className="link" onClick={() => compact(!dense)}>
-            {dense ? 'Confortável' : 'Compactar'}
-          </button>
-        </div>
-      </div>
-      <div
-        ref={ref}
-        className="matrix"
-        role="table"
-        aria-label="Matriz de competências"
-        aria-rowcount={rows.length + 1}
-      >
-        <div style={{ minWidth: 'max-content' }}>
-          <div className="matrixRow fixed" role="row">
-            <button className="first" role="columnheader" onClick={() => order(!sort)}>
-              Competência <ArrowDownUp />
-            </button>
-            {people.map((p) => (
-              <button
-                role="columnheader"
-                style={{ width: size }}
-                key={p.id}
-                onClick={() =>
-                  go('people', {
-                    id: String(p.id),
-                    ...(rows.length === 1 ? { skill: String(rows[0].id) } : {}),
-                  })
-                }
-              >
-                {p.name}
-              </button>
-            ))}
-          </div>
-          <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
-            {virt.getVirtualItems().map((v) => {
-              const r = items[v.index]
-              return (
-                <div
-                  className="matrixRow"
-                  key={r.id}
-                  role="row"
-                  style={{ position: 'absolute', top: v.start, height }}
-                >
-                  <button
-                    className="first"
-                    title={r.label}
-                    onClick={() => open({ kind: 'details', row: r })}
-                  >
-                    {dense ? (
-                      r.item.name + ' · ' + r.type.name
-                    ) : (
-                      <span>
-                        {r.item.name}
-                        <small>
-                          {r.root.name} · {r.type.name}
-                        </small>
-                      </span>
-                    )}
-                  </button>
-                  {people.map((p) => {
-                    const a = r.grades.find((a) => a.employeeId === p.id)
-                    const filtered = !a && all.has(p.id + '-' + r.id)
-                    const tip =
-                      p.name +
-                      ' · ' +
-                      r.label +
-                      ' · ' +
-                      (a
-                        ? levels[a.level] + ' · ' + statuses[a.status] + ' · ' + date(a.updatedAt)
-                        : filtered
-                          ? 'Fora dos filtros'
-                          : 'Não avaliado')
-                    return (
-                      <button
-                        title={tip}
-                        aria-label={tip}
-                        key={p.id}
-                        style={{ width: size }}
-                        onClick={() => open({ kind: 'grade', person: p, row: r })}
-                      >
-                        {filtered ? (
-                          <span aria-label="Fora dos filtros">···</span>
-                        ) : (
-                          <GradeBadge a={a} />
-                        )}
-                        {a && !eligible(a, 0) && <sup>•</sup>}
-                      </button>
-                    )
-                  })}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-      <small>
-        • Avaliação sem validação vigente. ··· Fora dos filtros. Selecione uma célula para ver detalhes e
-        histórico.
-      </small>
-    </>
-  )
-}
 function Tree({ rows }: { rows: Row[] }) {
   const { m, open } = useApp()
   const [expanded, set] = useState(false)
@@ -497,7 +414,14 @@ function Tree({ rows }: { rows: Row[] }) {
     const n = m.catalog.find((n) => n.id === id)!
     return (
       <details key={id} open={expanded}>
-        <summary>{n.name}</summary>
+        <summary>
+          {n.kind === 'vendor' && (
+            <>
+              <VendorMark node={n} />{' '}
+            </>
+          )}
+          {n.name}
+        </summary>
         {m.catalog
           .filter((x) => x.parentId === id && rows.some((r) => inNode(r, x.id)))
           .map((x) => node(x.id))}

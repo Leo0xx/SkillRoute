@@ -22,4 +22,10 @@ O contrato físico é prisma/schema.prisma. A migração 0001_core inclui índic
 
 Revision captura nível, status, notas, evidência e data de revisão de cada versão. Activity registra operação, entidade, identificador, origem e instante. Snapshot guarda agregados globais por alteração. Os primeiros 15 pontos do seed são ilustrativos e exclusivos da demonstração. O último ponto e os posteriores são calculados na transação. Expiração pelo passar do tempo altera a consulta corrente, mas não gera um novo snapshot até a próxima gravação.
 
-O seed não limpa nem sobrescreve uma base com departamentos, catálogo ou tipos existentes. Cria 25 pessoas, das quais 24 ativas, 4 equipes, 11 fabricantes, 23 produtos, um módulo, uma área geral, 16 tipos, 162 competências, 1.610 avaliações e 33 credenciais demonstrativas. Domínio de e-mail reservado example.com.
+O seed não limpa nem sobrescreve uma base com departamentos, catálogo ou tipos existentes. Cria 25 pessoas, das quais 24 ativas, 4 equipes, 25 fabricantes, 23 produtos, um módulo, uma área geral, 16 tipos, 162 competências, 1.610 avaliações e 33 credenciais demonstrativas. Domínio de e-mail reservado example.com.
+
+A migração `0002_vendor_logo` adiciona `Catalog.logoKey` opcional e uma restrição que só admite chaves em fabricantes. A chave identifica a arte no manifesto local em `src/domain/vendors.ts`. Nulo permite resolver pelo nome ou alias da marca. `none` força o ícone neutro. Uma chave explícita sobrevive a renomeações. Os dois arquivos Proofpoint representam um só vínculo. Produtos e módulos usam a identidade da raiz, sem duplicar o vínculo.
+
+O comando `npm run db:vendors` valida a demonstração e, em uma transação, associa logos por nome quando a chave está vazia e acrescenta marcas ausentes. Os 14 fabricantes sem produtos podem receber cadastros posteriormente. Mantê-los vazios evita criar metas ou elevar a cobertura artificialmente. Nenhuma avaliação anterior é alterada.
+
+A edição rápida exige o mesmo token de atualização da edição detalhada. Omissão de notas ou evidência conserva o valor anterior. Uma string vazia enviada pelo formulário completo limpa o campo. Cada revisão preserva o resultado da alteração.

@@ -2,6 +2,7 @@ import { norm, eligible } from './metrics'
 import type { Model, Row, Person } from './project'
 export type Filters = Partial<
   Record<
+    | 'columns'
     | 'valid'
     | 'department'
     | 'team'
@@ -29,8 +30,10 @@ export function contains(str: string, q = '') {
   return norm(str).includes(norm(q))
 }
 export function filterModel(m: Model, f: Filters) {
+  const columns = f.columns ? new Set(f.columns.split(',').map(Number)) : null
   const people = m.people.filter(
     (p) =>
+      (!columns || columns.has(p.id)) &&
       match(f.team, p.teamId) &&
       match(f.person, p.id) &&
       match(f.department, m.teams.find((t) => t.id === p.teamId)?.departmentId) &&
@@ -60,7 +63,7 @@ export function filterModel(m: Model, f: Filters) {
     })
     .filter(
       (r) =>
-        ((!restricted && !f.person) || r.grades.length) &&
+        (!restricted || r.grades.length) &&
         (!f.gap || (r.required && r.count < r.target && (f.gap !== 'critical' || r.count <= 1))),
     )
   return {

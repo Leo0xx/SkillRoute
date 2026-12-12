@@ -627,18 +627,6 @@ main {
   font-size: 13px;
   font-weight: 510;
 }
-.vendorMark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  font-weight: 750;
-  border-radius: 7px;
-  color: #fff;
-  font-size: 14px;
-  height: 24px;
-  width: 24px;
-  line-height: 1;
-}
 .bars button span:nth-child(2) {
   width: 116px;
   overflow: hidden;
@@ -750,7 +738,7 @@ main {
   margin-top: 3px;
 }
 .alert > svg,
-.product svg {
+.product > div > svg {
   margin-left: auto;
   color: var(--faint);
   width: 16px;
@@ -1105,12 +1093,6 @@ summary:hover,
 }
 .product small {
   flex: 1;
-}
-.product .vendorMark {
-  width: 36px;
-  height: 36px;
-  font-size: 18px;
-  border-radius: 11px;
 }
 .product:hover,
 .kpi:hover,
@@ -1801,4 +1783,211 @@ main > .heading {
   width: 100%;
   height: 122px;
   overflow: visible;
+}
+/* Manufacturer artwork has different aspect ratios and native padding. */
+.vendorMark {
+  --mark-size: 27px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  overflow: hidden;
+  flex: none;
+  vertical-align: middle;
+}
+.vendorMark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  min-width: 0;
+  grid-area: 1/1;
+}
+.vendorMark.fallback {
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.vendorMark .logoDark,
+[data-theme='dark'] .vendorMark .logoLight {
+  display: none;
+}
+[data-theme='dark'] .vendorMark .logoDark {
+  display: block;
+}
+.vendorMark.wordmark {
+  width: calc(var(--mark-size) * 2.55);
+}
+.product .vendorMark,
+.vendorTitle .vendorMark {
+  --mark-size: 38px;
+  width: var(--mark-size);
+  height: var(--mark-size);
+}
+.product .vendorMark.wordmark,
+.vendorTitle .vendorMark.wordmark {
+  width: 102px;
+}
+.vendorTitle label {
+  flex: 1;
+  min-width: 0;
+}
+.bars .vendorMark,
+.results .vendorMark {
+  width: 40px;
+}
+/* Original colors in both themes. Parallels needs a light backing for its black text. */
+.bars .vendorMark.wordmark,
+.results .vendorMark.wordmark {
+  height: 16px;
+}
+[data-theme='dark'] .vendorMark[data-vendor='Parallels'] {
+  background: #fff;
+  border-radius: 6px;
+  padding: 3px 5px;
+}
+.product h2 {
+  overflow-wrap: anywhere;
+}
+.blankVendor {
+  align-self: start;
+  gap: 12px;
+}
+@media (max-width: 540px) {
+  .product .vendorMark.wordmark {
+    width: 82px;
+    height: 32px;
+  }
+}
+.choices {
+  max-height: 48dvh;
+  overflow: auto;
+}
+.choices label {
+  padding: 7px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.choices label:hover {
+  background: var(--soft);
+}
+.matrixGroup {
+  width: 100%;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.matrixGroup button {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  position: sticky;
+  left: 0;
+  padding: 0 14px;
+  gap: 10px;
+  font-weight: 650;
+  max-width: min(420px, 74vw);
+  font-size: 13px;
+}
+.matrixGroup button small {
+  background: var(--surface);
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.matrixGroup .vendorMark {
+  --mark-size: 23px;
+}
+.gradeEditor {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.gradeTarget {
+  flex: 1;
+  min-width: min(210px, 100%);
+  overflow-wrap: anywhere;
+}
+.matrixRow button.editing {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--wash);
+}
+.heatGrid {
+  max-height: 60dvh;
+}
+.heatGrid .heat th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+  padding: 10px;
+  white-space: normal;
+}
+.heatGrid .heat :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  min-width: 218px;
+  max-width: 235px;
+  white-space: normal;
+  padding: 5px 10px;
+}
+.heatGrid .heat th:first-child {
+  z-index: 2;
+}
+.heatGrid .heat td:not(:first-child) {
+  min-width: 80px;
+}
+.gradeCell {
+  width: 100%;
+  text-align: center;
+}
+.gradeCell .grade {
+  width: 100%;
+  min-height: 44px;
+}
+.heatGrid button:hover {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 7px;
+}
+@media (max-width: 680px) {
+  .heatGrid .heat :is(th, td):first-child {
+    min-width: 135px;
+    max-width: 145px;
+  }
+  .heatGrid .vendorMark {
+    display: none;
+  }
+  .matrixGroup button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 0 6px;
+    overflow: auto;
+  }
+}
+.scope summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.scope summary svg {
+  vertical-align: middle;
+  margin-inline: 4px;
+}
+.scope > div {
+  margin-top: 12px;
+}
+.scope select {
+  flex: 1;
+  min-width: min(175px, 100%);
+  max-width: 100%;
+}
+.assistant .composer textarea {
+  field-sizing: content;
+  min-height: 52px;
+  max-height: 175px;
 }

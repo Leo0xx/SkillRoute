@@ -1,3 +1,4 @@
+import { seedVendors } from './vendors'
 import 'dotenv/config'
 import { db } from '../src/server/db'
 import { snapshot } from '../src/server/repository'
@@ -254,6 +255,7 @@ async function seed() {
             critical: 49 - i + Math.round(random() * 10),
           },
         })
+      await seedVendors(tx)
       await snapshot(tx)
     },
     { timeout: 60000 },

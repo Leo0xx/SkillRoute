@@ -1,5 +1,9 @@
 'use client'
+import manifest from '../../../package.json'
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { preference, persist } from '@/domain/preferences'
+import { VendorMark } from '@/components/vendor-mark'
+import type { Item } from '@/domain/project'
 import dynamic from 'next/dynamic'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import {
@@ -91,18 +95,22 @@ const themes = [
 function Theme({ compact = false }: { compact?: boolean }) {
   const [theme, set] = useState('system')
   useEffect(() => {
-    const sync = () => set(localStorage.theme || 'system')
+    const sync = () => set(document.documentElement.dataset.preference || 'system')
     sync()
     window.addEventListener('theme', sync)
     return () => window.removeEventListener('theme', sync)
   }, [])
   const Icon = themes.find((t) => t[0] === theme)?.[2] ?? Monitor
   function choose(v: string) {
-    localStorage.theme = v
-    window.dispatchEvent(new Event('theme'))
+    window.dispatchEvent(new CustomEvent('choose-theme', { detail: v }))
   }
   const choices = themes.map(([v, n, I]) => (
-    <button key={v} className={'themeChoice ' + (theme === v ? 'chosen' : '')} onClick={() => choose(v)}>
+    <button
+      key={v}
+      aria-pressed={theme === v}
+      className={'themeChoice ' + (theme === v ? 'chosen' : '')}
+      onClick={() => choose(v)}
+    >
       <I />
       {n}
       {theme === v && <Check />}
@@ -130,9 +138,22 @@ function Theme({ compact = false }: { compact?: boolean }) {
 function Palette() {
   const { m, go, open, data } = useApp()
   const [q, set] = useState('')
-  const options: { group: string; text: string; run: () => void; p?: (typeof m.people)[number] }[] = []
-  function add(group: string, text: string, run: () => void, extra = '', p?: (typeof m.people)[number]) {
-    if (contains(text + ' ' + extra, q)) options.push({ group, text, run, p })
+  const options: {
+    group: string
+    text: string
+    run: () => void
+    p?: (typeof m.people)[number]
+    vendor?: Item
+  }[] = []
+  function add(
+    group: string,
+    text: string,
+    run: () => void,
+    extra = '',
+    p?: (typeof m.people)[number],
+    vendor?: Item,
+  ) {
+    if (contains(text + ' ' + extra, q)) options.push({ group, text, run, p, vendor })
   }
   add('Ações', 'Encontrar especialista', () => go('assistant'))
   add('Ações', 'Alterar tema', () => open({ kind: 'settings' }))
@@ -147,6 +168,8 @@ function Palette() {
         .join(' › '),
       () => go('products', { id: String(n.id) }),
       n.aliases.join(' '),
+      undefined,
+      n.kind === 'area' ? undefined : m.path(n.id)[0],
     ),
   )
   m.types.forEach((t) => add('Competências', t.name, () => go('skills', { type: String(t.id) })))
@@ -171,7 +194,14 @@ function Palette() {
             {options[i - 1]?.group !== o.group && <small>{o.group}</small>}
             <div className="flex">
               <button className="result" onClick={o.run}>
-                {o.text}
+                {o.vendor ? (
+                  <span className="flex">
+                    <VendorMark node={o.vendor} />
+                    {o.text}
+                  </span>
+                ) : (
+                  o.text
+                )}
                 <ArrowUpRight />
               </button>
               {o.p && <Contact p={o.p} compact />}
@@ -234,7 +264,7 @@ export default function App() {
       menu(false)
     }
     sync()
-    collapse(localStorage.slim === 'true')
+    collapse(preference('slim') === 'true')
     refresh()
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -336,7 +366,7 @@ export default function App() {
               <span>Configurações</span>
             </button>
             <small>
-              SkillRoute <span>v0.1.0</span>
+              SkillRoute <span>v{manifest.version}</span>
             </small>
           </footer>
         </aside>
@@ -346,7 +376,7 @@ export default function App() {
               className="icon desktop"
               title="Recolher ou expandir menu"
               onClick={() => {
-                localStorage.slim = String(!slim)
+                persist('slim', String(!slim))
                 collapse(!slim)
               }}
             >
@@ -407,6 +437,10 @@ export default function App() {
         <Modal title="Configurações">
           <h3>Aparência</h3>
           <Theme />
+          <small>
+            A escolha fica neste perfil do navegador. “Sistema” acompanha as mudanças de aparência do
+            dispositivo.
+          </small>
           <h3>Ambiente</h3>
           <p>
             {data.write ? 'Desenvolvimento local' : 'Somente leitura'} ·{' '}
@@ -423,7 +457,9 @@ export default function App() {
       {popup?.kind === 'contact' && <ContactModal p={popup.person} row={popup.row} />}
       {popup?.kind === 'details' && <RowModal row={popup.row} />}
       {popup?.kind === 'grade' && <GradeModal p={popup.person} row={popup.row} />}
-      {popup?.kind === 'edit' && data.write && <EditModal entity={popup.entity} id={popup.id} />}
+      {popup?.kind === 'edit' && data.write && (
+        <EditModal entity={popup.entity} id={popup.id} parentId={popup.parentId} />
+      )}
       {toast && (
         <div className="toast" role="status">
           {toast}

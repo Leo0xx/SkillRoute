@@ -1,3 +1,4 @@
+import { scopeModel, scopeSchema } from '@/server/scope'
 import { callProvider, providerConfig } from '@/server/provider'
 import { z } from 'zod'
 import { readCore, serialize } from '@/server/repository'
@@ -10,10 +11,19 @@ export async function POST(req: Request) {
   const denied = guard(req)
   if (denied) return denied
   const input = z
-    .object({ question: z.string().trim().min(2).max(500), previous: contextSchema.optional() })
+    .object({
+      scope: scopeSchema.optional(),
+      question: z.string().trim().min(2).max(500),
+      previous: contextSchema.optional(),
+    })
     .safeParse(await req.json().catch(() => null))
   if (!input.success) return fail('Pergunta ou contexto inválido.')
-  const m = project(serialize(await readCore(db)))
+  const m = scopeModel(project(serialize(await readCore(db))), input.data.scope ?? {})
+  if (!m.people.length)
+    return ok({
+      message:
+        'Nenhuma pessoa ativa corresponde aos filtros. Verifique a equipe e a validade da certificação.',
+    })
   const { question, previous } = input.data
   if (/baixa cobertura|lacunas|sem cobertura/.test(norm(question))) {
     const gaps = m.rows.filter((r) => r.required && r.count < r.target).sort((a, b) => a.count - b.count)
