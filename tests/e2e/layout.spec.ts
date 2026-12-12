@@ -1,0 +1,40 @@
+import { test, expect } from '@playwright/test'
+for (const width of [390, 820, 1280, 1920]) {
+  test('layout responsivo ' + width, async ({ page }) => {
+    test.setTimeout(65000)
+    const errors: string[] = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 900 })
+    await page.emulateMedia({ colorScheme: width === 1280 || width === 820 ? 'dark' : 'light' })
+    const routes = [
+      '',
+      'skills',
+      'products',
+      'people',
+      'assistant',
+      'graph',
+      'coverage',
+      'gaps',
+      'credentials',
+      'activity',
+    ]
+    for (const route of routes) {
+      await page.goto('/' + route)
+      await page.locator('main h1').first().waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      if (route === 'graph') await page.locator('.react-flow__node').first().waitFor()
+      expect
+        .soft(await page.evaluate(() => document.documentElement.scrollWidth), route)
+        .toBeLessThanOrEqual(width)
+      if (
+        process.env.CAPTURE === 'true' &&
+        (!route ||
+          (width === 1280 && ['skills', 'products', 'people', 'graph', 'assistant'].includes(route)))
+      )
+        await page.screenshot({
+          path: 'docs/screenshots/' + (route || 'overview') + '-' + width + '.png',
+        })
+    }
+    expect(errors).toEqual([])
+  })
+}

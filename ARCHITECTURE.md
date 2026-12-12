@@ -1,0 +1,20 @@
+# SkillRoute • arquitetura
+
+Uma empresa, um monólito modular. Aplicação local em Next.js App Router e TypeScript strict, PostgreSQL 17 via Prisma e adaptador pg. O navegador não acessa o banco. Sem login, contas, perfis artificiais ou RBAC individual.
+
+1. Componentes React usam URLs para navegação e filtros. Tema e preferências de exibição pertencem ao navegador.
+2. Route Handlers expõem o catálogo e métricas, consultam recomendações e autorizam mutações conforme o modo do processo. Validação Zod antes de gravar. O servidor define origem, timestamps e histórico.
+3. Repositório Prisma monta uma projeção de consulta para o porte da demonstração, sem N+1. Uma alteração recarrega essa projeção. Para catálogos maiores, paginar no servidor antes do piloto.
+4. Funções puras compartilhadas calculam cobertura e elegibilidade. A busca conversacional chama o motor no servidor. Nenhuma decisão depende de um LLM.
+5. Integrações isoladas. Teams só prepara uma mensagem. Sem Graph, telemetria de produto ou IA externa por padrão.
+
+## Sequência de entrega
+Primeiro o modelo e o vocabulário visual, depois o caminho completo de cadastro, busca, avaliação e contato. Em seguida assistente, análise e governança. A infraestrutura privada exige revisão antes de qualquer piloto. Identidades e autorização por pessoa ficarão em uma camada separada do cadastro de colaboradores.
+
+## Organização física
+
+- src/app contém a shell de navegação, tema e rotas HTTP. Uma rota catch-all lida com deep links e o histórico do navegador. A página é cliente por causa do estado compartilhado entre visões interativas.
+- src/features concentra os componentes por tarefa. src/components/shared.tsx contém contratos de navegação, seleção, diálogos e componentes comuns. React Flow é carregado só ao abrir o grafo.
+- src/domain contém a projeção do catálogo, elegibilidade, cobertura, busca e construtor de URL. src/server contém a persistência, políticas HTTP, validação das gravações, recomendação e o adaptador opcional de IA.
+- Prisma acessa o PostgreSQL com pool de cinco conexões por processo. O GET /api/data monta a projeção em transação de leitura repetível. GET /api/history?id= retorna revisões sob demanda. POST /api/data recebe comandos discriminados por entidade. POST /api/assistant valida uma pergunta e o contexto imediato.
+- A interface usa CSS com variáveis e SVG próprios para as visualizações simples. Dependências específicas resolvem acessibilidade dos modais, virtualização e grafo. O lockfile fixa as dependências e o override de effect mantém a linha 3 corrigida. Reavaliar o override e a revisão do engine WebAssembly ao atualizar Prisma.

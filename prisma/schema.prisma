@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Kind {
+  vendor
+  product
+  module
+  area
+}
+
+enum Status {
+  self
+  pending
+  validated
+  rejected
+  review
+}
+
+model Department {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  active Boolean @default(true)
+  teams  Team[]
+}
+
+model Team {
+  id           Int        @id @default(autoincrement())
+  name         String     @unique
+  departmentId Int
+  department   Department @relation(fields: [departmentId], references: [id])
+  active       Boolean    @default(true)
+  employees    Employee[]
+}
+
+model Employee {
+  id          Int          @id @default(autoincrement())
+  name        String
+  email       String       @unique
+  upn         String       @unique
+  role        String
+  teamId      Int
+  team        Team         @relation(fields: [teamId], references: [id])
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  assessments Assessment[]
+  credentials Credential[]
+
+  @@index([teamId, active])
+}
+
+model Catalog {
+  id           Int          @id @default(autoincrement())
+  name         String
+  kind         Kind
+  parentId     Int?
+  parent       Catalog?     @relation("tree", fields: [parentId], references: [id])
+  children     Catalog[]    @relation("tree")
+  aliases      String[]     @default([])
+  description  String       @default("")
+  active       Boolean      @default(true)
+  competencies Competency[]
+  credentials  Credential[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([parentId, name])
+}
+
+model SkillType {
+  id           Int          @id @default(autoincrement())
+  name         String       @unique
+  active       Boolean      @default(true)
+  competencies Competency[]
+}
+
+model Competency {
+  id          Int          @id @default(autoincrement())
+  catalogId   Int
+  catalog     Catalog      @relation(fields: [catalogId], references: [id])
+  typeId      Int
+  type        SkillType    @relation(fields: [typeId], references: [id])
+  target      Int          @default(3)
+  required    Boolean      @default(true)
+  reviewDays  Int          @default(365)
+  active      Boolean      @default(true)
+  assessments Assessment[]
+
+  @@unique([catalogId, typeId])
+}
+
+model Assessment {
+  id           Int        @id @default(autoincrement())
+  employeeId   Int
+  employee     Employee   @relation(fields: [employeeId], references: [id])
+  competencyId Int
+  competency   Competency @relation(fields: [competencyId], references: [id])
+  level        Int
+  status       Status
+  assessedAt   DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  reviewAt     DateTime
+  notes        String     @default("")
+  evidence     String     @default("")
+  revisions    Revision[]
+
+  @@unique([employeeId, competencyId])
+  @@index([competencyId, status, level, reviewAt])
+}
+
+model Revision {
+  id           Int        @id @default(autoincrement())
+  assessmentId Int
+  assessment   Assessment @relation(fields: [assessmentId], references: [id])
+  level        Int
+  status       Status
+  date         DateTime   @default(now())
+  reviewAt     DateTime
+  notes        String
+  evidence     String
+  source       String
+
+  @@index([assessmentId, date])
+}
+
+model Credential {
+  id         Int       @id @default(autoincrement())
+  employeeId Int
+  employee   Employee  @relation(fields: [employeeId], references: [id])
+  catalogId  Int
+  catalog    Catalog   @relation(fields: [catalogId], references: [id])
+  name       String
+  issuedAt   DateTime
+  expiresAt  DateTime?
+  active     Boolean   @default(true)
+
+  @@unique([employeeId, catalogId, name])
+}
+
+model Activity {
+  id       Int      @id @default(autoincrement())
+  date     DateTime @default(now())
+  source   String
+  entity   String
+  entityId Int
+  action   String
+
+  @@index([date])
+}
+
+model Snapshot {
+  id          Int      @id @default(autoincrement())
+  date        DateTime @default(now())
+  employees   Int
+  assessments Int
+  validated   Int
+  coverage    Float?
+  critical    Int
+
+  @@index([date])
+}

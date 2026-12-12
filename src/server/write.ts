@@ -1,0 +1,178 @@
+import { z } from 'zod'
+import { db } from './db'
+import { snapshot } from './repository'
+import { day, statuses, levels } from '../domain/metrics'
+const id = z.number().int().positive().max(2147483647)
+const name = z.string().trim().min(2).max(110)
+const address = z.email().max(160).toLowerCase()
+const base = { id: id.optional(), name, active: z.boolean() }
+const named = z.object(base)
+const command = z.discriminatedUnion('entity', [
+  named.extend({ entity: z.literal('department') }),
+  named.extend({ entity: z.literal('team'), departmentId: id }),
+  named.extend({ entity: z.literal('employee'), teamId: id, email: address, upn: address, role: name }),
+  named.extend({
+    entity: z.literal('catalog'),
+    parentId: id.nullable(),
+    kind: z.enum(['vendor', 'product', 'module', 'area']),
+    aliases: z.array(name).max(12),
+    description: z.string().max(400),
+  }),
+  named.extend({ entity: z.literal('type') }),
+  z.object({
+    entity: z.literal('skill'),
+    id: id.optional(),
+    catalogId: id,
+    typeId: id,
+    target: id.max(100),
+    reviewDays: id.max(3650),
+    required: z.boolean(),
+    active: z.boolean(),
+  }),
+  z.object({
+    entity: z.literal('assessment'),
+    employeeId: id,
+    competencyId: id,
+    level: z.number().int().min(0).max(4),
+    status: z.enum(Object.keys(statuses) as [keyof typeof statuses]),
+    notes: z.string().max(800),
+    evidence: z.string().max(400),
+    previous: z.iso.datetime().nullable(),
+  }),
+  named.extend({
+    entity: z.literal('credential'),
+    employeeId: id,
+    catalogId: id,
+    issuedAt: z.iso.date(),
+    expiresAt: z.iso.date().nullable(),
+  }),
+])
+const source = 'Administração local'
+export class Invalid extends Error {}
+export async function write(input: unknown) {
+  const parsed = command.safeParse(input)
+  if (!parsed.success) throw new Invalid('Confira os campos obrigatórios, limites e formatos.')
+  const c = parsed.data
+  return db.$transaction(
+    async (tx) => {
+      let result: { id: number }
+      let action = ''
+      if (c.entity === 'assessment') {
+        const { employeeId, competencyId, level, status, notes, evidence } = c
+        const pair = { employeeId, competencyId }
+        const prev = await tx.assessment.findUnique({ where: { employeeId_competencyId: pair } })
+        if ((prev?.updatedAt.toISOString() ?? null) !== c.previous)
+          throw new Invalid('Registro alterado em outra janela. Recarregue a página.')
+        const skill = await tx.competency.findUniqueOrThrow({
+          where: { id: competencyId, active: true },
+        })
+        await tx.employee.findUniqueOrThrow({ where: { id: employeeId, active: true } })
+        const values = {
+          level,
+          status,
+          notes,
+          evidence,
+          reviewAt: new Date(Date.now() + skill.reviewDays * day),
+        }
+        result = await tx.assessment.upsert({
+          where: { employeeId_competencyId: pair },
+          create: { ...pair, ...values },
+          update: { ...values, assessedAt: new Date() },
+        })
+        await tx.revision.create({ data: { ...values, assessmentId: result.id, source } })
+        action =
+          'Avaliação ' +
+          (prev ? 'atualizada' : 'registrada') +
+          ' · ' +
+          levels[level] +
+          ' · ' +
+          statuses[status]
+      } else {
+        const { entity, id, ...fields } = c
+        const where = { id }
+        action =
+          (id ? 'Atualização' : 'Cadastro') + ' · ' + ('name' in fields ? fields.name : 'Competência')
+        switch (entity) {
+          case 'department':
+            result = id
+              ? await tx.department.update({ where, data: { name: c.name, active: c.active } })
+              : await tx.department.create({ data: { name: c.name, active: c.active } })
+            break
+          case 'type':
+            result = id
+              ? await tx.skillType.update({ where, data: { name: c.name, active: c.active } })
+              : await tx.skillType.create({ data: { name: c.name, active: c.active } })
+            break
+          case 'team': {
+            const { name, active, departmentId } = c
+            const data = { name, active, departmentId }
+            result = id ? await tx.team.update({ where, data }) : await tx.team.create({ data })
+            break
+          }
+          case 'employee': {
+            const { name, active, role, teamId, email, upn } = c
+            const data = { name, active, role, teamId, email, upn }
+            result = id ? await tx.employee.update({ where, data }) : await tx.employee.create({ data })
+            break
+          }
+          case 'catalog': {
+            const { kind, name, active, aliases, parentId, description } = c
+            if (id) {
+              const old = await tx.catalog.findUniqueOrThrow({ where })
+              if (old.kind !== kind || old.parentId !== parentId)
+                throw new Invalid('A hierarquia de um item existente não pode ser alterada.')
+            }
+            const parent = parentId
+              ? await tx.catalog.findUniqueOrThrow({ where: { id: parentId } })
+              : null
+            if (
+              kind === 'product'
+                ? parent?.kind !== 'vendor'
+                : kind === 'module'
+                  ? !parent || !['product', 'module'].includes(parent.kind)
+                  : !!parent
+            )
+              throw new Invalid('Selecione o item superior correto.')
+            const data = { name, active, kind, parentId, aliases, description }
+            result = id ? await tx.catalog.update({ where, data }) : await tx.catalog.create({ data })
+            break
+          }
+          case 'skill': {
+            const { typeId, catalogId, active, target, reviewDays, required } = c
+            const data = { typeId, catalogId, active, target, reviewDays, required }
+            if (id) {
+              const old = await tx.competency.findUniqueOrThrow({ where })
+              if (old.catalogId !== catalogId || old.typeId !== typeId)
+                throw new Invalid('Crie outra competência para mudar o vínculo.')
+            }
+            result = id
+              ? await tx.competency.update({ where, data })
+              : await tx.competency.create({ data })
+            break
+          }
+          case 'credential': {
+            const { name, active, catalogId, employeeId, issuedAt, expiresAt } = c
+            if (expiresAt && expiresAt < issuedAt)
+              throw new Invalid('A validade precisa ser posterior à emissão.')
+            const data = {
+              name,
+              active,
+              catalogId,
+              employeeId,
+              issuedAt: new Date(issuedAt + 'T12:00Z'),
+              expiresAt: expiresAt ? new Date(expiresAt + 'T12:00Z') : null,
+            }
+            result = id
+              ? await tx.credential.update({ where, data })
+              : await tx.credential.create({ data })
+            break
+          }
+        }
+      }
+      await tx.activity.create({ data: { action, source, entity: c.entity, entityId: result.id } })
+      await snapshot(tx)
+      return result.id
+    },
+    { isolationLevel: 'Serializable', timeout: 10000 },
+  )
+}

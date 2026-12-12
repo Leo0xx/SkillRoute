@@ -1,0 +1,14 @@
+# Fronteiras de segurança
+
+**Somente desenvolvimento local com dados fictícios. Autenticação e RBAC individual estão fora do escopo atual.** Nenhuma verificação de modo identifica o operador. A origem dos eventos é o processo local, nunca uma pessoa autenticada. O diretório não representa contas de acesso.
+
+- O servidor permite escrita HTTP apenas com APP_MODE=development, DEMO_DATA=true, APP_BASE_URL local HTTP e Host correspondente. A origem e o formato JSON são verificados no servidor. Outros modos, inclusive maintenance, bloqueiam essa rota. Host e Origin não substituem controle de rede ou autenticação.
+- PostgreSQL é acessado pelo Prisma no servidor. Mutações validadas com Zod, listas explícitas de campos, chaves estrangeiras, unicidade, constraints e transação serializável. Avaliações com updatedAt divergente são recusadas. A inativação mantém relações e revisões.
+- Sem CORS aberto. CSP básica bloqueia frames, plugins e origens externas. Scripts e estilos inline ainda são permitidos e o dev server requer eval. Política de referência no-referrer. As respostas de dados usam no-store.
+- POST exige Content-Length e limita a 12.000 bytes declarados. O limite de 90 operações por minuto por categoria é global por processo. Não protege múltiplas réplicas. O proxy deve limitar corpo real, taxa e tempos. O catálogo de consulta para o porte da demonstração é carregado integralmente, inclusive cadastros inativos. Notas e evidências são omitidas da listagem geral e das revisões em leitura.
+- O exportador coloca células entre aspas, escapa aspas internas e neutraliza prefixos de fórmulas. Não há upload nesta etapa. Não coloque informações pessoais sensíveis em texto livre.
+- Não versionar .env, credenciais, backups ou dados corporativos. As capturas mostram somente dados fictícios. O provedor de IA e a abertura de contatos reais ficam desabilitados na instalação de demonstração.
+
+## Antes de qualquer piloto
+
+Aprovar o tratamento de dados, retenção e regras de acesso. Reduzir a projeção pública da API, limitar logs, configurar TLS, restringir hosts, substituir permissões inline por nonces, separar papéis do banco para consultas e migrações, testar restauração e realizar revisão de acessibilidade e segurança. Implantar controle de saída e segregação de manutenção. Usar read-only até haver uma decisão de identidade. Não expor publicamente nem confiar apenas em VPN ou em botões ocultos.
