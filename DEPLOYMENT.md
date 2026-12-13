@@ -66,3 +66,7 @@ Faça backup de cada base separadamente, com o nome correto no comando pg_dump. 
 ## Atualização para a versão 0.4
 
 Após o backup, pare as instâncias da aplicação, mantenha o banco ativo e atualize as dependências pelo lockfile. Aplique as quatro migrações na demonstração e gere o build seguindo o README. Para cada diretório já instalado, execute `npm run cyber -- migrate`, com `ROSTER_LAB=true` apenas para o laboratório. A prévia agora exige banco migrado. A atualização não requer reimportação nem seed do diretório. Inicie cada instância em sua porta e verifique a projeção de leitura antes de usar. A imagem web antiga exige novo build.
+
+## Atualização da versão 0.4 ou 0.5 para 0.6
+
+Com as quatro migrações já aplicadas, não há mudança de schema. Após o backup, pare as instâncias web, atualize as dependências com npm ci e gere novamente o build. Não recarregue a equipe. A etapa de importação de notas é exclusiva da demonstração local. Para ensaio de volume use uma base descartável conforme README. Continue mantendo o diretório real somente em leitura e em loopback.

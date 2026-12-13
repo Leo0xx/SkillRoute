@@ -14,6 +14,8 @@ export const sources = [
   'Diretório local',
   'Gestão de vínculos',
   'Importação CSV',
+  'Matriz CSV',
+  'Matriz XLSX',
 ]
 export const personResources = ['employee', 'assessment', 'credential']
 export const pageSize = 20

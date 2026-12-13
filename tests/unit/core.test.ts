@@ -287,3 +287,37 @@ it('busca inversa só retorna vínculos de uma pessoa inequívoca nos filtros', 
   expect(localAnswer(d, 'O que Pessoa 3 atende?').portfolio).toBeUndefined()
   expect(localAnswer(scopeModel(d, { team: 900 }), 'O que Pessoa 1 atende?').portfolio).toBeUndefined()
 })
+
+import { planGrades } from '../../src/domain/assessment-import'
+it('concilia nomes, IDs, e-mail, duplicatas e políticas de substituição', () => {
+  const entries = [
+    { line: 2, person: '#1', skill: '#1', level: '0' },
+    { line: 3, person: 'p1@example.com', skill: '#1', level: 'Sem conhecimento' },
+    { line: 4, person: 'Pessoa 2', skill: m.rows[1].label, level: 'Especialista' },
+    { line: 5, person: 'Pessoa 2', skill: '#1', level: '4' },
+  ]
+  const batch = { entries, format: 'csv' as const, policy: 'create' as const }
+  expect(planGrades(m, batch).counts).toEqual({ create: 1, update: 0, skip: 2, same: 1, invalid: 0 })
+  expect(planGrades(m, { ...batch, policy: 'both' }).counts).toEqual({
+    create: 1,
+    update: 1,
+    skip: 1,
+    same: 1,
+    invalid: 0,
+  })
+  expect(planGrades(m, { ...batch, policy: 'update' }).counts).toEqual({
+    create: 0,
+    update: 1,
+    skip: 2,
+    same: 1,
+    invalid: 0,
+  })
+  const invalid = [
+    { ...entries[0], level: '1' },
+    { ...entries[0], level: '6' },
+    { ...entries[0], person: 'Pessoa 3' },
+    { ...entries[0], person: '=1' },
+    { ...entries[0], skill: 'Outra' },
+  ]
+  expect(planGrades(m, { ...batch, entries: [...entries, ...invalid] }).counts.invalid).toBe(5)
+})

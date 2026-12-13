@@ -2495,3 +2495,224 @@ main > .heading {
   background: var(--wash);
   border-color: var(--accent);
 }
+
+.importer h2 {
+  overflow-wrap: anywhere;
+}
+.importer h2 svg {
+  color: var(--accent);
+  flex: none;
+}
+.importSteps,
+.importStart,
+.importColumns,
+.importTotals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+.importSteps {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.importSteps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 13px;
+}
+.importSteps li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.importSteps b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 100%;
+}
+.importSteps .passed b {
+  background: var(--wash);
+  color: var(--accent);
+}
+.importSteps [aria-current] {
+  color: var(--accent);
+}
+.importSteps [aria-current] b {
+  background: var(--primary);
+  color: #fff;
+  border-color: transparent;
+}
+.importStart {
+  grid-template-columns: 1.4fr 1fr;
+}
+.importStart .btn {
+  justify-content: space-between;
+}
+.importFile {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.importFile > span {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 20px;
+}
+.importFile > span svg {
+  width: 32px;
+  height: 32px;
+}
+.importFile label {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.importFile label:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.importFile input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.importColumns label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.importer select {
+  max-width: 100%;
+  min-width: 0;
+}
+.importer .scroll {
+  max-height: 55dvh;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+}
+.importer thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--soft);
+}
+.importer :is(th, td) {
+  overflow-wrap: anywhere;
+}
+.importer tr > :first-child {
+  min-width: 65px;
+}
+.importer tr > :nth-child(3) {
+  min-width: 188px;
+}
+.importTotals {
+  grid-template-columns: repeat(5, 1fr);
+}
+.importTotals button {
+  padding: 12px;
+  font-size: 12px;
+  color: var(--text);
+  border-radius: 11px;
+  background: var(--soft);
+  border: 1px solid transparent;
+}
+.importTotals button.chosen,
+.importTotals button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.importTotals b {
+  display: block;
+  font-size: 22px;
+  color: var(--ink);
+}
+.importer [role='alert'] {
+  color: var(--red);
+}
+@media (max-width: 800px) {
+  .importSteps {
+    gap: 4px;
+  }
+  .importSteps li {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .importSteps li::after {
+    display: none;
+  }
+  .importTotals {
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+    gap: 6px;
+  }
+  .importStart {
+    grid-template-columns: 1fr;
+  }
+}
+.importer small {
+  overflow-wrap: anywhere;
+}
+.importer .importFile label.btn {
+  display: inline-flex;
+  justify-content: center;
+}
+@media (max-width: 740px) {
+  .importer .reviewTable {
+    border: 0;
+    max-height: 66dvh;
+  }
+  .reviewTable table,
+  .reviewTable tbody {
+    display: block;
+  }
+  .reviewTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .reviewTable tr {
+    display: grid;
+    gap: 8px;
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .importer .reviewTable tr td {
+    display: block;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .reviewTable td::before {
+    display: block;
+    content: attr(data-title);
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+}

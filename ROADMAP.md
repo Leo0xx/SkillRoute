@@ -32,3 +32,11 @@ A demonstração tem edição individual e coletiva de vínculos com revisão de
 ## Ponto da versão 0.5.0
 
 A edição junto à célula, navegação por teclado, sugestões por fabricante e consulta inversa de atendimento já funcionam localmente. O próximo fluxo de governança é trazer avaliações existentes de planilhas com identificação explícita, conflito e histórico. Continuam em aberto o catálogo validado, acessibilidade manual, volume em PostgreSQL e preparação para a rede interna.
+
+## Ponto da versão 0.6.0
+
+O fluxo de avaliações recebe matrizes e tabelas CSV/XLSX vinculadas a cadastros ativos. Valida dados, oferece opções para notas existentes, exporta relatório e registra histórico. A migração completa de outros cadastros continua pendente.
+
+1. Validar uma amostra anonimizada da matriz legada e o catálogo oficial. Planejar o mapeamento de nomes e colunas específicas e a importação de pessoas, equipes, produtos, competências e credenciais.
+2. Medir e limitar a projeção da API principal com bases maiores. Revisar consultas de histórico em leitura e navegação assistiva em dispositivos reais.
+3. Ampliar relatórios, filtros por período, impressão e trilhas após consolidar a matriz e o assistente. Preservar o diretório real em leitura até revisão de segurança.

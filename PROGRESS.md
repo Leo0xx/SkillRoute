@@ -1,6 +1,25 @@
 # SkillRoute • ponto de retomada
 
-Atualizado em 13 de dezembro de 2026. Versão 0.5.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+Atualizado em 13 de dezembro de 2026. Versão 0.6.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+
+## Entregue na versão 0.6.0
+
+A retomada preservou os bancos e concluiu três etapas. Os dois primeiros pontos de retorno estão nos commits `29dd75a` e `1f53750`. A evolução da matriz, das certificações e do assistente está detalhada abaixo. O [README](README.md) reúne a operação local e os testes.
+
+- [Importação de avaliações](docs/screenshots/import-start.png) por CSV e XLSX na demonstração, inclusive seleção de aba. Aceita uma pessoa por coluna ou uma avaliação por linha. Há dois modelos para baixar, [mapeamento](docs/screenshots/import-columns.png), [revisão com relatório](docs/screenshots/import-review.png) e [layout móvel](docs/screenshots/import-mobile.png). Corrigido o acesso por teclado à tabela com rolagem.
+- O padrão cria avaliações ausentes. Atualizações exigem escolha e confirmação explícitas. Registros novos ou modificados aguardam validação. Células vazias preservam a nota anterior. Zero tem significado próprio. Conflitos bloqueiam o lote. Repetições idênticas e notas de mesmo valor não geram revisões.
+- Controle de concorrência, inclusão e atualização em lote, revisão por nota, atividades por origem e um snapshot por transação. Nenhuma mudança de schema após a migração 0004. A base real segue exclusivamente em leitura HTTP. Os arquivos e as capturas do Git usam dados fictícios.
+
+### Validação local da versão 0.6.0
+
+- Build de produção via WebAssembly para o Prisma e Next.js no host, PostgreSQL 17 no Docker, TypeScript, Prettier, 31 testes unitários e npm audit sem vulnerabilidades reportadas.
+- Playwright com 62 cenários em seis execuções. 21 gerais, 11 de escrita em base descartável, seis de leitura, sete no laboratório de atendimento, 16 de acessibilidade automática e um de volume e concorrência. Os testes incluem reimportação do XLSX completo da demonstração sem mudanças, escolha da segunda aba, fórmulas, macros, relatório, rejeição de prévia obsoleta, bloqueio de escrita e histórico.
+- Na base descartável, a primeira implementação levou 15,5 s para atualizar 1.000 notas. Após agrupar comandos, o ensaio local registrou 72 ms para prévia e 441 ms para gravar. Tempos de execuções isoladas em ambiente compartilhado. Não representam metas de produção. Em duas confirmações concorrentes de 40 notas, uma foi aceita e a outra recebeu HTTP 409. Verificação SQL dos testes identificou 1.043 revisões e 1.043 eventos das origens Matriz CSV e Matriz XLSX. Todas as revisões preservaram as observações e evidências anteriores.
+- A demonstração principal permanece com 1.610 avaliações. O diretório privado tem oito pessoas, 29 vínculos, zero avaliações e zero credenciais. Nenhuma importação de notas nos dois bancos. A rota de importação devolveu 403 no privado. Conferência de tema, vínculos e ausência de requisições externas repetida no navegador.
+
+### Limites desta etapa
+
+A importação de notas exige pessoas e competências já cadastradas. Ainda falta conferir casos reais de colunas e grafias com uma amostra anonimizada. São aceitos XLSX simples com valores, sem fórmulas na aba selecionada, e CSV UTF-8 sem campos multilinha. Até 2 MB de arquivo, 2 MB de JSON convertido e 5.000 notas por lote. A transação tem limite de 60 s. Os demais limites estão em [SECURITY.md](SECURITY.md). Não realize importação de planilhas corporativas no banco de demonstração.
 
 ## Entregue na versão 0.5.0
 
@@ -55,7 +74,7 @@ Build otimizado, TypeScript, Prettier e 26 testes unitários passaram. A auditor
 | Contato | Rascunho contextual, cópia de UPN e texto, URL do Teams validada pelo código, bloqueio de demonstração |
 | Busca | Consulta determinística de competências elegíveis, contexto curto, correspondências parciais e ausência de cobertura. Contrato de function calling para provedor opcional |
 | Análises | Painel, barras, distribuição, metas, evolução, lacunas e candidatos assistidos. Grafo por produto e atividade com zoom, seleção e minimapa |
-| Governança | Revisões, atividades, credenciais, gestão de vínculos, exportação CSV e Excel e bloqueio de gravação no servidor em leitura |
+| Governança | Revisões, atividades, credenciais, gestão de vínculos, importação de notas, exportação CSV e Excel e bloqueio de gravação no servidor em leitura |
 
 ## Decisões e limitações
 
@@ -90,10 +109,10 @@ Build otimizado, TypeScript, Prettier e 26 testes unitários passaram. A auditor
 
 ## Ainda não iniciado
 
-Migração de avaliações de matrizes legadas com mapeamento CSV/XLSX, anexos de credenciais, exportação PDF, trilhas de aprendizagem, streaming e feedback de conversa, homologação corporativa. Autenticação, Active Directory e RBAC individual ficam para uma decisão futura.
+Importação em lote de outros cadastros pela interface, anexos de credenciais, exportação PDF, trilhas de aprendizagem, streaming e feedback de conversa, homologação corporativa. Autenticação, Active Directory e RBAC individual ficam para uma decisão futura.
 
 ## Retomada
 
 1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório já carregado, usar `npm run cyber -- start` em 3200. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
 2. Confirmar o responsável pela Riverbed e quais produtos, módulos e atividades detalhar para os fabricantes ainda sem catálogo específico. Registrar níveis apenas com informação autorizada e metas após validação.
-3. Avançar na migração das avaliações com prévia e histórico. Manter os testes em bases fictícias e revisar a projeção de leitura em volume. Consulte [ROADMAP.md](ROADMAP.md).
+3. Avançar na compatibilidade da importação e planejar a paginação da projeção principal. Usar bases fictícias para testar restauração e concorrência. Conferir espaço livre antes de novas imagens Docker ou novos bancos descartáveis. Não remover o volume de dados. Consulte [ROADMAP.md](ROADMAP.md).

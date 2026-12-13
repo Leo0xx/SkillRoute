@@ -45,3 +45,9 @@ O importador valida o arquivo completo, recusa duplicatas e resolve aliases pelo
 Credential ganhou identifier, verificationUrl, evidence, validated e updatedAt. A validação começa falsa. A migração marca como validados registros de formação do exemplo com domínio example.com e evento de demonstração, exceto Formação 3. A carga nova inclui casos pendentes. Não há inferência de nota. Pessoa e item do catálogo permanecem fixos na edição. A alteração exige a versão lida e grava um evento.
 
 A emissão e a expiração são dias de calendário. O vencimento vale até o fim do dia em America/Sao_Paulo. A ordem de classificação é arquivada, expirada, aguardando validação, sem vencimento, próxima do vencimento (até 30 dias) e ativa. A renovação requer atualizar ou cadastrar a credencial. A tabela Activity registra ações sobre credenciais e vínculos. Somente avaliações possuem versões completas em Revision.
+
+## Importação de avaliações na versão 0.6
+
+O schema continua na migração 0004. O par pessoa e competência identifica uma avaliação. As decisões passam pela projeção de pessoas e competências ativas. Cabeçalhos e nomes são comparados sem diferença de caixa ou acentos. Homônimos exigem e-mail ou identificador inequívoco. Alterações usam updatedAt na prévia para verificar concorrência. Mudar a validade da competência antes de confirmar também invalida a prévia.
+
+Uma nota nova ou modificada recebe a data da operação, o prazo de revisão da competência e status pending. A nota anterior continua em Revision. Evidências e observações existentes são mantidas. Notas de mesmo nível, campos vazios e repetições idênticas não geram eventos. O lote inteiro é revertido em caso de falha. O arquivo não é armazenado no PostgreSQL.

@@ -35,3 +35,7 @@ A matriz virtualizada informa cabeçalhos, linhas, células e índices para tecn
 ## Interação com a tabela e o assistente
 
 O editor de avaliação fica ancorado à célula e muda de posição quando falta espaço. O foco entra no seletor de nível e volta para a célula ao cancelar. Há uma parada de Tab no conjunto de notas visíveis. As setas percorrem as notas pulando separadores de grupo. Veja a [edição em desktop](docs/screenshots/matrix-edit-1440.png) e a [edição móvel](docs/screenshots/matrix-edit-390.png). As [sugestões do assistente](docs/screenshots/assistant-choice.png) exibem o texto completo da nova pergunta e o logo original do fabricante.
+
+## Assistente de importação
+
+O fluxo de avaliações apresenta quatro etapas com o passo atual em destaque. No [mapeamento](docs/screenshots/import-columns.png) o usuário confere uma amostra de até cinco linhas. Na [revisão](docs/screenshots/import-review.png) os indicadores filtram os resultados e a tabela mostra valores anteriores e propostos. Regiões com rolagem aceitam foco por teclado. Abaixo de 740 px, cada avaliação é apresentada como uma [ficha](docs/screenshots/import-mobile.png) com rótulos explícitos.

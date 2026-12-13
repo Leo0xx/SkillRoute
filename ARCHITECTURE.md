@@ -44,3 +44,11 @@ O navegador gera XLSX sob demanda com write-excel-file/browser e os mesmos valor
 O assistente consulta o núcleo em leitura repetível para obter um conjunto coerente antes de aplicar os filtros. A consulta inversa de vínculos ocorre no servidor local. As sugestões são perguntas textuais e passam pelo mesmo interpretador, descrito em AI_ARCHITECTURE.md.
 
 A tabela mantém a chave da célula por competência e pessoa. Nos saltos longos, a virtualização monta a faixa de destino antes de restaurar o foco. O editor Radix Popover ancora no botão existente, exige confirmação e usa o mesmo POST de avaliação e controle de concorrência do painel lateral.
+
+## Importação de avaliações na versão 0.6
+
+O fluxo em /skills?view=import carrega o leitor de planilhas sob demanda. O navegador lê CSV ou seleciona a aba XLSX com fflate e DOMParser. Normaliza a matriz ou tabela para uma lista de linha, colaborador, competência e nível. Só essa lista, o formato e a política de atualização vão para POST /api/import. O relatório de conferência é gerado localmente.
+
+A API aplica a política de escrita, valida a estrutura e consulta o núcleo em transação serializável. A prévia inclui uma decisão por célula preenchida. A confirmação recalcula o lote e o resumo SHA-256, incluindo as versões e os prazos das competências. HTTP 409 indica necessidade de revisar a base. O resumo não é credencial. O servidor sempre decide as mudanças e força status pendente.
+
+Na confirmação, Prisma agrupa atualizações por nível e prazo e retorna os valores efetivamente salvos. A criação das revisões e dos eventos também ocorre em lote. A transação fecha com um snapshot. Os comandos de atualização individual mantêm a mesma fórmula de prazo e descrição de evento. O tempo máximo da transação de importação é de 60 segundos.

@@ -9,6 +9,10 @@ playwright-report
 src/generated
 next-env.d.ts
 # Diretórios privados e cópias de segurança
-*.csv
-!tests/fixtures/directory.csv
 *.dump
+
+# Planilhas locais de origem e relatórios
+*.[Xx][Ll][Ss]
+*.[Xx][Ll][Ss][XxMm]
+*.[Cc][Ss][Vv]
+!tests/fixtures/directory.csv

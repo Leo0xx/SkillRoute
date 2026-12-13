@@ -73,6 +73,17 @@ const command = z.discriminatedUnion('entity', [
   }),
 ])
 const source = 'Administração local'
+export function gradeAction(updated: boolean, level: number, status: keyof typeof statuses) {
+  return (
+    'Avaliação ' +
+    (updated ? 'atualizada' : 'registrada') +
+    ' · ' +
+    levels[level] +
+    ' · ' +
+    statuses[status]
+  )
+}
+export const nextReview = (days: number, now = Date.now()) => new Date(now + days * day)
 export class Invalid extends Error {}
 export async function write(input: unknown) {
   const parsed = command.safeParse(input)
@@ -97,7 +108,7 @@ export async function write(input: unknown) {
           status,
           notes: notes ?? prev?.notes ?? '',
           evidence: evidence ?? prev?.evidence ?? '',
-          reviewAt: new Date(Date.now() + skill.reviewDays * day),
+          reviewAt: nextReview(skill.reviewDays),
         }
         result = await tx.assessment.upsert({
           where: { employeeId_competencyId: pair },
@@ -105,13 +116,7 @@ export async function write(input: unknown) {
           update: { ...values, assessedAt: new Date() },
         })
         await tx.revision.create({ data: { ...values, assessmentId: result.id, source } })
-        action =
-          'Avaliação ' +
-          (prev ? 'atualizada' : 'registrada') +
-          ' · ' +
-          levels[level] +
-          ' · ' +
-          statuses[status]
+        action = gradeAction(!!prev, level, status)
       } else {
         const { entity, id, ...fields } = c
         const where = { id }

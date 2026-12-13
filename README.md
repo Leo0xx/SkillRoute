@@ -1,6 +1,6 @@
 # SkillRoute
 
-Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.5.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
+Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.6.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
 
 ![Visão geral do SkillRoute](docs/screenshots/overview-1920.png)
 
@@ -23,7 +23,7 @@ Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Use exatamente a origem d
 
 Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de `npm run db:setup` em Linux. Ele usa a mesma revisão do engine Prisma via WebAssembly. Nesse ambiente, para gerar o cliente durante o build sem tentar baixar o mecanismo nativo, use `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npm run build`. Não use esse ajuste com migrate deploy nativo.
 
-## Atualizar uma demonstração das versões 0.1 a 0.4
+## Atualizar uma demonstração das versões 0.1 a 0.5
 
 Faça backup conforme [DEPLOYMENT.md](DEPLOYMENT.md). Pare o servidor web, mantenha o banco ativo e use a mesma base local de demonstração. Confira APP_MODE=development e DEMO_DATA=true.
 
@@ -93,6 +93,18 @@ Use somente dados fictícios em 3000. As opções de manutenção exigem o modo 
 - Em [Certificações](docs/screenshots/credentials.png), filtre por pessoa, fabricante ou situação. Cadastre, edite, valide ou arquive o registro. Reative pelo módulo Cadastros. A evidência é textual. O prazo inclui o dia do vencimento em Brasília. Confira também a [versão escura](docs/screenshots/credentials-dark.png) e [móvel](docs/screenshots/credentials-mobile.png).
 - Em [Atividades](docs/screenshots/activity.png) ou Histórico do perfil, consulte as alterações por origem, tipo ou pessoa. A seta de **Exportar CSV** oferece Excel nas matrizes, certificações, cobertura e lacunas, com a seleção em uso.
 
+## Importar avaliações
+
+Acesse [Skills Matrix → Importar](http://127.0.0.1:3000/skills?view=import) na demonstração. Faça um backup da base antes de alterar dados. Use apenas dados fictícios. O escopo do arquivo é independente dos filtros da tela anterior.
+
+1. Baixe um dos [modelos CSV](docs/screenshots/import-start.png) ou use a própria exportação da matriz. São aceitos CSV em UTF-8 com vírgula ou ponto e vírgula e XLSX com valores simples. Se houver várias abas visíveis, selecione uma. A primeira linha preenchida é o cabeçalho. Remova fórmulas e linhas que não deseja importar, inclusive as ocultas.
+2. [Mapeie as colunas](docs/screenshots/import-columns.png). No formato matriz, selecione a coluna de competências e use os nomes dos colaboradores nas demais. No formato tabular, associe colaborador, competência e nível. Identifique uma pessoa por nome, e-mail ou `#ID`. Identifique a competência por `#ID` ou pelo caminho exato do modelo, como `SentinelOne › AI Security · Apresentação técnica`. IDs são locais a cada banco.
+3. Use os níveis 0 a 4 ou os nomes da legenda. O zero é uma avaliação e uma célula em branco é ignorada. O padrão cria somente notas ausentes. Também é possível atualizar as existentes ou fazer as duas operações.
+4. Confira a [revisão](docs/screenshots/import-review.png) e o [resultado no celular](docs/screenshots/import-mobile.png). Os indicadores filtram a lista. Repetições idênticas são ignoradas. Conflitos, valores inválidos e cadastros ausentes bloqueiam o lote completo. Baixe o relatório CSV, ajuste o arquivo e repita a prévia.
+5. Autorize explicitamente as substituições e confirme a importação. Notas novas e alteradas ficam em **Aguardando validação**. As que mantêm o mesmo nível preservam o status e o prazo. Consulte Atividades pelas origens Matriz CSV ou Matriz XLSX. Um conflito de versão exige nova revisão.
+
+Limites por lote de 2 MB para o arquivo e de 2 MB para o JSON convertido, 5.000 notas, 5.000 linhas de dados e 200 colunas. Há limites adicionais para o conteúdo do XLSX em [SECURITY.md](SECURITY.md). Divida planilhas maiores. A ferramenta não cria pessoas ou competências automaticamente.
+
 ## Verificação
 
 ```bash
@@ -103,10 +115,29 @@ npm run build
 # Com o servidor local ativo em outro terminal
 npx playwright install chromium
 npm run test:e2e
-E2E_A11Y=true npm run test:e2e -- accessibility
+E2E_A11Y=true npm run test:e2e -- --grep "WCAG automático"
 ```
 
 O benchmark mede algoritmos em memória com dados sintéticos. A análise automática de acessibilidade cobre uma seleção de páginas e temas. O Playwright também aceita o Chromium do sistema e a variável CHROMIUM. O comando padrão não grava dados. Use TEST_URL para outra origem. O teste de escrita requer E2E_WRITE=true, modo de desenvolvimento e **base descartável recém-semeada**. Para o teste de recusa de gravação, use E2E_READONLY=true com a instância em leitura. CAPTURE=true registra imagens em docs/screenshots.
+
+### Teste opcional de volume
+
+O cenário de volume **altera mil notas**. Use exclusivamente uma base descartável de demonstração, com ao menos mil avaliações ativas. O exemplo assume o banco principal local chamado skillroute, sem parâmetros na URL. Mude o sufixo nos dois comandos se já existir uma base de teste com esse nome. Com o build pronto, execute em um terminal separado.
+
+```bash
+docker compose exec -T db createdb -U skillroute skillroute_volume &&
+(
+  set -a
+  source .env
+  set +a
+  export DATABASE_URL="${DATABASE_URL}_volume"
+  export APP_MODE=development DEMO_DATA=true APP_BASE_URL=http://127.0.0.1:3011
+  node prisma/deploy-wasm.mjs && npx tsx prisma/seed.ts &&
+    npm run start -- -p 3011
+)
+# Em outro terminal
+TEST_URL=http://127.0.0.1:3011 E2E_WRITE=true E2E_VOLUME=true npm run test:e2e -- volume.spec.ts
+```
 
 ## Referências
 

@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic'
 import { Export } from '@/components/export'
 import { RosterView } from './roster'
 import { preference, persist } from '@/domain/preferences'
@@ -5,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { VendorMark } from '@/components/vendor-mark'
 import { Table } from './matrix-table'
 import { ColumnPicker } from './matrix-tools'
-import { SlidersHorizontal, Share2, Bookmark } from 'lucide-react'
+import { SlidersHorizontal, Share2, Bookmark, FileUp } from 'lucide-react'
 import {
   useApp,
   Modal,
@@ -21,6 +22,7 @@ import type { Person, Row } from '@/domain/project'
 import { date, statuses, levels, eligible, coverage, pct, risk } from '@/domain/metrics'
 import { filterModel, inNode } from '@/domain/search'
 import { MatrixHeatmap } from './heatmaps'
+const ImportGrades = dynamic(() => import('./import-grades'))
 export function GradeModal({ p, row }: { p: Person; row: Row }) {
   const { save, data } = useApp()
   const a = data.assessments.find((a) => a.competencyId === row.id && a.employeeId === p.id)
@@ -176,6 +178,7 @@ export function Matrix() {
           store(saved)
       } catch {}
   }, [storageKey, page])
+  if (data.write && page === 'skills' && f.view === 'import') return <ImportGrades />
   if (f.view === 'assignments' || (m.directory && Object.keys(f).length === 0)) return <RosterView />
   const available = f.columns ? filterModel(m, { ...f, columns: '' }).people : null
   const { people, rows: filteredRows } = filterModel(m, { ...f, gap: gaps ? f.gap || 'all' : f.gap })
@@ -244,7 +247,7 @@ export function Matrix() {
                 : 'Compare competências e encontre quem pode atender à demanda.'}
           </p>
         </div>
-        <div className="flex">
+        <div className="flex wrap">
           <button
             className="btn"
             onClick={() =>
@@ -254,6 +257,12 @@ export function Matrix() {
             <Share2 />
             Compartilhar
           </button>
+          {!analytics && data.write && (
+            <button className="btn" onClick={() => go('skills', { ...f, view: 'import' })}>
+              <FileUp />
+              Importar
+            </button>
+          )}
           <Export name={page} rows={exportData} disabled={!rows.length} />
         </div>
       </div>

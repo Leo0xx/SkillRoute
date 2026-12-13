@@ -8,5 +8,9 @@ test-results
 playwright-report
 *.tsbuildinfo
 *.log
-*.csv
 *.dump
+
+# Planilhas locais de origem e relatórios
+*.[Xx][Ll][Ss]
+*.[Xx][Ll][Ss][XxMm]
+*.[Cc][Ss][Vv]
