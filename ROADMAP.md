@@ -12,3 +12,11 @@ Identidade, autenticação, RBAC individual, calendário e gestão de demandas f
 ## Ponto da versão 0.2.0
 
 As fases 0 a 4 têm entregas parciais. Esta etapa cobre aparência, marcas, agrupamentos e edição rápida, demandas compostas locais, filtros, histórico paginado de avaliações e redução dos dados em leitura. A próxima sequência sugerida é corrigir ambiguidades da busca, validar acessibilidade e volume, completar credenciais e iniciar a importação com prévia transacional. Os critérios pendentes antes da fase 5 estão em SECURITY.md e PROGRESS.md.
+
+## Ponto da versão 0.3.0
+
+O atendimento por fabricante está disponível em consulta local, com importação aditiva de CSV pelo terminal. A lista de infraestrutura está fora dos alertas do diretório. O laboratório fictício permite reproduzir os fluxos de ponta a ponta. O catálogo, as avaliações e as metas de cada atividade dependem de validação da empresa.
+
+1. Confirmar a atribuição pendente e detalhar o catálogo de cibersegurança. Definir identificadores estáveis antes de ampliar a importação para pessoas homônimas ou renomeadas.
+2. Implementar conciliação com a base, prévia de alterações e revisão de remoções com histórico. Ampliar a cobertura dos testes de consultas ambíguas, acessibilidade e carga.
+3. Completar credenciais, histórico, relatórios e trilhas. Preservar o isolamento da manutenção e revisar proteção de dados antes de um piloto interno.

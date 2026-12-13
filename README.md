@@ -1,6 +1,6 @@
 # SkillRoute
 
-Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.2.0, com dados fictícios e sem autenticação ou RBAC individual.
+Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.3.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
 
 ![Visão geral do SkillRoute](docs/screenshots/overview-1920.png)
 
@@ -23,7 +23,7 @@ Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Use exatamente a origem d
 
 Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de `npm run db:setup` em Linux. Ele usa a mesma revisão do engine Prisma via WebAssembly. Nesse ambiente, para gerar o cliente durante o build sem tentar baixar o mecanismo nativo, use `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npm run build`. Não use esse ajuste com migrate deploy nativo.
 
-## Atualizar uma demonstração da versão 0.1.0
+## Atualizar uma demonstração das versões 0.1 ou 0.2
 
 Faça backup conforme [DEPLOYMENT.md](DEPLOYMENT.md). Pare o servidor web, mantenha o banco ativo e use a mesma base local de demonstração. Confira APP_MODE=development e DEMO_DATA=true.
 
@@ -35,11 +35,43 @@ npm run db:vendors
 npm run dev
 ```
 
-Com o mecanismo WebAssembly, substitua os dois comandos `npx prisma` por `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npx prisma generate` e `node prisma/deploy-wasm.mjs`. A extensão do exemplo associa as imagens locais e inclui fabricantes ausentes, sem recriar os produtos ou as notas. O script é exclusivo para a carga fictícia. A migration sozinha adiciona o campo opcional de logo.
+Com o mecanismo WebAssembly, substitua os dois comandos `npx prisma` por `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npx prisma generate` e `node prisma/deploy-wasm.mjs`. A extensão do exemplo associa as imagens locais e inclui fabricantes ausentes, sem recriar os produtos ou as notas. O script é exclusivo para a carga fictícia. As migrations alteram a estrutura. O comando db:vendors inclui também Arista Networks e Gigamon.
 
 A primeira visita lê a preferência que o navegador informa e grava Claro ou Escuro neste perfil. Para acompanhar mudanças do dispositivo, selecione Sistema. Veja o catálogo [claro](docs/screenshots/vendors-light.png) e [escuro](docs/screenshots/vendors-dark.png).
 
-## Experimentar o fluxo
+## Diretório de cibersegurança
+
+Use a mesma instalação local e mantenha o `.env` apontado para a base padrão `skillroute`. O comando `cyber` seleciona outro banco, usa a interface de loopback e bloqueia alterações HTTP, IA externa e Teams. A demonstração em 3000 continua independente. Os nomes reais e o CSV de origem ficam fora do repositório.
+
+**Primeira instalação do diretório** — Crie a base uma única vez. Use o CSV autorizado em UTF-8 com cabeçalho `nome;fabricantes` e uma linha por pessoa. Separe fabricantes por vírgulas. Veja o [exemplo fictício](tests/fixtures/directory.csv). Mantenha o arquivo privado fora da pasta do projeto, com acesso restrito.
+
+```bash
+docker compose exec -T db createdb -U skillroute skillroute_cyber
+npm run build
+npm run cyber -- migrate
+npm run cyber -- preview ../skillroute-local/equipe.csv
+npm run cyber -- apply ../skillroute-local/equipe.csv
+npm run cyber -- start
+```
+
+**Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador e não exponha a porta. Quem tem acesso local pode consultar e exportar o diretório.
+
+**Adicionar vínculos** — A prévia confere o arquivo e mostra os totais de entrada. Apenas apply confere os registros existentes e efetua a transação. Reaplicar o mesmo arquivo preserva os vínculos existentes. Omitir uma linha não remove a atribuição. A identificação usa o nome completo, sem distinguir maiúsculas. Verifique homônimos e alterações de grafia antes de aplicar. Remoções e renomeações ainda exigem revisão manual.
+
+**Testar sem dados reais** — Use a base de laboratório, também criada uma única vez. Os comandos abaixo usam o mesmo build e somente dados de teste.
+
+```bash
+docker compose exec -T db createdb -U skillroute skillroute_lab
+ROSTER_LAB=true npm run cyber -- migrate
+ROSTER_LAB=true npm run cyber -- apply tests/fixtures/directory.csv
+ROSTER_LAB=true npm run cyber -- start
+# Em outro terminal
+ROSTER_LAB=true TEST_URL=http://127.0.0.1:3210 CAPTURE=true npm run test:e2e -- roster
+```
+
+Experimente “Quem atende Arista Network?” ou “Quem faz POC de Gigamon?”. A matriz de vínculos mostra as atribuições por fabricante. Competências dependem de avaliações. Confira o painel [claro](docs/screenshots/directory-light.png), [escuro](docs/screenshots/directory-dark.png), [móvel](docs/screenshots/directory-mobile.png) e a [matriz](docs/screenshots/directory-matrix.png). As capturas usam a equipe fictícia do laboratório.
+
+## Experimentar o fluxo da demonstração
 
 1. Abra Skills Matrix e filtre por SentinelOne, AI Security, Apresentação técnica e nível mínimo Autônomo. Em Filtros, selecione Validada.
 2. Abra uma célula para consultar o histórico, alterar o nível ou acessar o perfil. No modo de árvore, expanda o produto.

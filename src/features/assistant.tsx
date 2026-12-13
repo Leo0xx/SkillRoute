@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useApp, Contact, PersonLink, Select } from '@/components/shared'
 import { Sparkles, ArrowUp, Square, Copy, Plus, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import type { Answer } from '@/server/recommend'
+import { VendorMark } from '@/components/vendor-mark'
 import { levels, date } from '@/domain/metrics'
 const examples = [
   'Quem pode apresentar SentinelOne AI Security?',
@@ -80,7 +81,11 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
     <div className="assistant stack">
       <div className="flex between">
         <span className="pill">
-          {data.provider ? 'IA configurada · Interpretação externa' : 'Demonstração local · Sem LLM'}
+          {data.provider
+            ? 'IA configurada · Interpretação externa'
+            : data.demo
+              ? 'Demonstração local · Sem LLM'
+              : 'Consulta local · Sem LLM'}
         </span>
         <button
           className="btn"
@@ -103,7 +108,15 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
           <h1>Encontre a expertise certa.</h1>
           <p>Descreva a demanda para consultar as competências validadas da equipe.</p>
           <div className="examples">
-            {examples.map((q) => (
+            {(m.assignments.length
+              ? [
+                  'Quem atende Gigamon?',
+                  'Quem atende Arista Network?',
+                  'Quem atende SentinelOne e Picus?',
+                  'Quais fabricantes estão sem técnico?',
+                ]
+              : examples
+            ).map((q) => (
               <button className="panel" key={q} onClick={() => submit(q)}>
                 {q}
                 <ChevronRight />
@@ -130,6 +143,15 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                       filters,
                       a.message,
                       a.describe,
+                      ...(a.contacts?.map(
+                        (c) =>
+                          m.vendors.find((v) => v.id === c.vendor)?.name +
+                          ' · ' +
+                          (c.people.map((id) => m.people.find((p) => p.id === id)?.name).join(', ') ||
+                            'Sem técnico indicado') +
+                          ' (vínculos de atendimento)',
+                      ) || []),
+                      ...(a.unassigned?.map((id) => m.vendors.find((v) => v.id === id)?.name) || []),
                       ...(a.matches?.map(
                         (k) =>
                           m.people.find((p) => p.id === k.id)?.name +
@@ -155,6 +177,44 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
               </small>
             </>
           )}
+          {a.unassigned?.map((id) => {
+            const v = m.vendors.find((v) => v.id === id)
+            return (
+              v && (
+                <button
+                  className="panel flex"
+                  key={id}
+                  onClick={() => go('products', { id: String(id) })}
+                >
+                  <VendorMark node={v} />
+                  {v.name}
+                  <ChevronRight />
+                </button>
+              )
+            )
+          })}
+          {a.contacts?.map((c) => {
+            const v = m.vendors.find((v) => v.id === c.vendor)
+            return (
+              v && (
+                <section key={v.id} className="panel stack">
+                  <button className="vendorName" onClick={() => go('products', { id: String(v.id) })}>
+                    <VendorMark node={v} />
+                    {v.name}
+                    <ChevronRight />
+                  </button>
+                  <small>
+                    Vínculos de atendimento · Consulte o perfil para verificar as competências avaliadas.
+                  </small>
+                  {c.people.map((id) => {
+                    const p = m.people.find((p) => p.id === id)
+                    return p && <PersonLink p={p} key={id} />
+                  })}
+                  {!c.people.length && <small>Sem técnico indicado nos filtros atuais.</small>}
+                </section>
+              )
+            )
+          })}
           {a.split && (
             <p className="hint">
               A equipe pode dividir a demanda. Em conjunto, os profissionais abaixo cobrem todos os

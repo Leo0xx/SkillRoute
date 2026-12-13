@@ -1,4 +1,11 @@
 import { test, expect } from '@playwright/test'
+test.beforeEach(async ({ request }) => {
+  if (process.env.CAPTURE === 'true') {
+    const data = await (await request.get('/api/data')).json()
+    expect(data.demo && data.assignments.length === 0, 'Capturas restritas à demonstração').toBe(true)
+  }
+})
+
 for (const width of [390, 820, 1280, 1920]) {
   test('layout responsivo ' + width, async ({ page }) => {
     test.setTimeout(65000)

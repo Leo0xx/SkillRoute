@@ -9,6 +9,8 @@ erDiagram
   SkillType ||--o{ Competency : atividade
   Competency ||--o{ Assessment : recebe
   Employee ||--o{ Assessment : realiza
+  Employee ||--o{ VendorAssignment : atende
+  Catalog ||--o{ VendorAssignment : fabricante
   Assessment ||--|{ Revision : historico
   Employee ||--o{ Credential : obtem
   Catalog ||--o{ Credential : referente
@@ -22,10 +24,18 @@ O contrato físico é prisma/schema.prisma. A migração 0001_core inclui índic
 
 Revision captura nível, status, notas, evidência e data de revisão de cada versão. Activity registra operação, entidade, identificador, origem e instante. Snapshot guarda agregados globais por alteração. Os primeiros 15 pontos do seed são ilustrativos e exclusivos da demonstração. O último ponto e os posteriores são calculados na transação. Expiração pelo passar do tempo altera a consulta corrente, mas não gera um novo snapshot até a próxima gravação.
 
-O seed não limpa nem sobrescreve uma base com departamentos, catálogo ou tipos existentes. Cria 25 pessoas, das quais 24 ativas, 4 equipes, 25 fabricantes, 23 produtos, um módulo, uma área geral, 16 tipos, 162 competências, 1.610 avaliações e 33 credenciais demonstrativas. Domínio de e-mail reservado example.com.
+O seed não limpa nem sobrescreve uma base com departamentos, catálogo ou tipos existentes. Cria 25 pessoas, das quais 24 ativas, 4 equipes, 27 fabricantes, 23 produtos, um módulo, uma área geral, 16 tipos, 162 competências, 1.610 avaliações e 33 credenciais demonstrativas. Domínio de e-mail reservado example.com.
 
 A migração `0002_vendor_logo` adiciona `Catalog.logoKey` opcional e uma restrição que só admite chaves em fabricantes. A chave identifica a arte no manifesto local em `src/domain/vendors.ts`. Nulo permite resolver pelo nome ou alias da marca. `none` força o ícone neutro. Uma chave explícita sobrevive a renomeações. Os dois arquivos Proofpoint representam um só vínculo. Produtos e módulos usam a identidade da raiz, sem duplicar o vínculo.
 
-O comando `npm run db:vendors` valida a demonstração e, em uma transação, associa logos por nome quando a chave está vazia e acrescenta marcas ausentes. Os 14 fabricantes sem produtos podem receber cadastros posteriormente. Mantê-los vazios evita criar metas ou elevar a cobertura artificialmente. Nenhuma avaliação anterior é alterada.
+O comando `npm run db:vendors` valida a demonstração e, em uma transação, associa logos por nome quando a chave está vazia e acrescenta marcas ausentes. Os 16 fabricantes sem produtos podem receber cadastros posteriormente. Mantê-los vazios evita criar metas ou elevar a cobertura artificialmente. Nenhuma avaliação anterior é alterada.
 
 A edição rápida exige o mesmo token de atualização da edição detalhada. Omissão de notas ou evidência conserva o valor anterior. Uma string vazia enviada pelo formulário completo limpa o campo. Cada revisão preserva o resultado da alteração.
+
+## Diretório e migração 0003_vendor_assignments
+
+E-mail e UPN são opcionais e permanecem únicos quando informados. A chave primária de VendorAssignment é o par employeeId e vendorId. Um índice reverso atende consultas por fabricante. A chave estrangeira composta para Catalog e as restrições de tipo e escopo rejeitam vínculos com descendentes e fabricantes fora da seleção. O escopo é decidido na raiz. A árvore inteira continua pesquisável.
+
+O diretório importa a taxonomia compartilhada com 27 fabricantes. ExaGrid, Lenovo, Nutanix, Parallels, Veeam e Zadara recebem inScope falso somente no diretório e no laboratório. Dos 23 produtos da taxonomia, 15 pertencem a fabricantes em escopo. As 105 combinações iniciais desses produtos com sete atividades são opcionais. A carga não inclui avaliações, notas, credenciais, contatos, metas obrigatórias ou períodos anteriores. Uma equipe genérica agrupa as pessoas até haver uma estrutura organizacional confirmada.
+
+O importador valida o arquivo completo, recusa duplicatas e resolve aliases pelo manifesto de marcas. O modo apply usa transação serializável, exige banco vazio ou inicializado pelo diretório e recusa identidades ambíguas, inativas ou em outra equipe. A importação é aditiva. Eventos e snapshots são gravados quando pessoas ou vínculos são adicionados. A prévia conta as linhas do arquivo e não faz conciliação com o banco.

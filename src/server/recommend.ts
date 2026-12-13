@@ -61,6 +61,26 @@ function clause(m: Model, input: string, vendorHint?: number) {
   }
   if (nodes.some((n) => nodes.some((v) => norm(v.name) === norm(n.name) && n.id !== v.id)))
     return { error: 'Há produtos com o mesmo nome. Informe também o fabricante.' }
+  if (vendors.length && !items.length) {
+    const names = vendors
+      .flatMap((v) => [v.name, ...v.aliases])
+      .map(normalize)
+      .sort((a, b) => b.length - a.length)
+    const terms = m.types
+      .flatMap((t) => [t.name, ...(phrases[t.name] || [])])
+      .map(normalize)
+      .sort((a, b) => b.length - a.length)
+    let rest = q
+    for (const term of terms) rest = rest.replaceAll(' ' + term + ' ', ' ')
+    for (const name of names) rest = rest.replaceAll(' ' + name + ' ', ' # ')
+    if (
+      /# (?!da |de |do |na |no |para |com |em |e |ou |por |que |sem |me |esta |estao |continua |ficou |agora |tambem |hoje |pode |tem |possui |temos |especialistas? |nivel |tecnicos? )\w+|\b(?:produto|projeto|modulo|solucao) (?!da |de |do )\w+ (?:da |de |do )?#/.test(
+        rest,
+      )
+    ) {
+      return { error: 'Confirme o produto do fabricante no catálogo antes de procurar um técnico.' }
+    }
+  }
   const types = m.types.filter(
     (t) =>
       has(t.name) ||
@@ -70,6 +90,8 @@ function clause(m: Model, input: string, vendorHint?: number) {
   return { nodes: nodes.map((n) => n.id), types: types.map((t) => t.id) }
 }
 const unique = (values: number[]) => [...new Set(values)]
+export const missingSubject =
+  'Informe um fabricante ou produto do catálogo, por exemplo “POC de AI Security”.'
 export function interpret(
   m: Model,
   question: string,
@@ -86,7 +108,7 @@ export function interpret(
       const result = clause(m, part, hint)
       if (!result.nodes?.length) {
         if (result.error) return { error: result.error }
-        if (clauses.length && result.types?.length && /\b(de|em|para)\s+\S+/.test(normalize(part)))
+        if (clauses.length && (!result.types?.length || /\b(de|em|para)\s+\S+/.test(normalize(part))))
           return { error: 'Informe o produto do catálogo para cada atividade.' }
         break
       }
@@ -118,8 +140,7 @@ export function interpret(
   if (!nodes.length && prev && follow && types.length && !/\b(de|em|para)\s+\S+/.test(q)) {
     nodes.push(...prev.nodes)
   }
-  if (!nodes.length)
-    return { error: 'Informe um fabricante ou produto do catálogo, por exemplo “POC de AI Security”.' }
+  if (!nodes.length) return { error: missingSubject }
   return {
     context: { nodes, types: types.length ? types : prev && /^e /.test(q) ? prev.types : [], min },
   }
@@ -196,4 +217,9 @@ export function recommend(m: Model, c: Context) {
   const split = !count && needs.length > 1 && covered.size === needs.length
   return { message, describe, context: c, matches, split }
 }
-export type Answer = Partial<ReturnType<typeof recommend>> & { message: string; gaps?: number[] }
+export type Answer = Partial<ReturnType<typeof recommend>> & {
+  message: string
+  gaps?: number[]
+  contacts?: { vendor: number; people: number[] }[]
+  unassigned?: number[]
+}

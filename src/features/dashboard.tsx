@@ -1,3 +1,4 @@
+import { DirectoryDashboard } from './roster'
 import { Evolution } from './history'
 import { useState } from 'react'
 import {
@@ -163,9 +164,18 @@ export function Heatmap({ rows, small = false }: { rows: Row[]; small?: boolean 
                   <td key={t.id}>
                     {r ? (
                       <button
-                        className={'heatCell h' + Math.min(Math.floor((3 * r.count) / r.target), 4)}
-                        aria-label={r.label + ' · ' + r.count + ' aptos · Meta ' + r.target}
-                        title={r.label + ' · Meta ' + r.target}
+                        className={
+                          'heatCell h' +
+                          (r.required ? Math.min(Math.floor((3 * r.count) / r.target), 4) : 0)
+                        }
+                        aria-label={
+                          r.label +
+                          ' · ' +
+                          r.count +
+                          ' aptos · ' +
+                          (r.required ? 'Meta ' + r.target : 'Sem meta')
+                        }
+                        title={r.label + ' · ' + (r.required ? 'Meta ' + r.target : 'Sem meta')}
                         onClick={() => open({ kind: 'details', row: r })}
                       >
                         {r.count}
@@ -189,6 +199,7 @@ export function Dashboard() {
   const { m, data, go, open, ask } = useApp()
   const [team, select] = useState(''),
     [q, set] = useState('')
+  const directory = m.assignments.length > 0
   const { people, rows } = filterModel(m, { team })
   const grades = rows.flatMap((r) => r.grades)
   const critical = rows.filter((r) => r.required && r.count < r.target && r.count <= 1)
@@ -234,19 +245,30 @@ export function Dashboard() {
     <div className="home">
       <div className="heading">
         <div>
-          <h1>Visão geral de competências</h1>
-          <p>Explore as competências da equipe e encontre especialistas.</p>
+          <h1>{directory ? 'Cibersegurança' : 'Visão geral de competências'}</h1>
+          <p>
+            {directory
+              ? 'Encontre os técnicos que atendem cada fabricante. Os vínculos não atribuem níveis de competência.'
+              : 'Explore as competências da equipe e encontre especialistas.'}
+          </p>
         </div>
-        <label className="teamFilter">
-          <Users />
-          <Select
-            label="Todas as equipes"
-            value={team}
-            onChange={select}
-            items={m.teams.map((t) => [t.id, t.name])}
-          />
-          <ChevronDown />
-        </label>
+        {directory ? (
+          <button className="btn" onClick={() => go('products')}>
+            <ArrowUpRight />
+            Ver catálogo
+          </button>
+        ) : (
+          <label className="teamFilter">
+            <Users />
+            <Select
+              label="Todas as equipes"
+              value={team}
+              onChange={select}
+              items={m.teams.map((t) => [t.id, t.name])}
+            />
+            <ChevronDown />
+          </label>
+        )}
       </div>
       <form
         className="prompt"
@@ -263,9 +285,11 @@ export function Dashboard() {
           maxLength={500}
           aria-label="Perguntar ao assistente"
           placeholder={
-            data.provider
-              ? 'Perguntar ao provedor de IA configurado…'
-              : 'Qual especialista você está procurando?'
+            directory
+              ? 'Quem atende Gigamon?'
+              : data.provider
+                ? 'Perguntar ao provedor de IA configurado…'
+                : 'Qual especialista você está procurando?'
           }
           value={q}
           onChange={(e) => set(e.target.value)}
@@ -274,139 +298,153 @@ export function Dashboard() {
           <ArrowRight />
         </button>
       </form>
-      <div className="kpis">
-        {cards.map(([name, value, Icon, key, page, params, tip], i) => {
-          const series = data.history
-            .slice(0, 16)
-            .reverse()
-            .map((d) => d[key])
-            .filter((v) => v != null)
-          return (
-            <button
-              className={'panel kpi tone' + i}
-              key={name}
-              title={
-                tip +
-                (!team && data.history.length
-                  ? ' · Histórico desde ' +
-                    date(data.history[Math.min(15, data.history.length - 1)].date)
-                  : '')
-              }
-              onClick={() => go(page, params as Params)}
-            >
-              <div className="flex">
-                <span className="tile">
-                  <Icon />
-                </span>
-                {name}
-                <ArrowUpRight className="up" />
-              </div>
-              <div className="flex between">
-                <strong>{value}</strong>
-                {!team && series.length > 2 && <Spark id={key} points={series} />}
-              </div>
-            </button>
-          )
-        })}
-      </div>
-      <div className="gridCharts">
-        <section className="panel">
-          <div className="panelHead">
-            <h2>Cobertura por fabricante</h2>
-            <button onClick={() => go('products', { team })}>
-              Ver todos <ChevronRight />
-            </button>
-          </div>
-          <div className="bars">
-            {m.vendors.slice(0, 6).map((v) => {
-              const val = coverage(rows.filter((r) => r.root.id === v.id))
+      {directory ? (
+        <DirectoryDashboard />
+      ) : (
+        <>
+          <div className="kpis">
+            {cards.map(([name, value, Icon, key, page, params, tip], i) => {
+              const series = data.history
+                .slice(0, 16)
+                .reverse()
+                .map((d) => d[key])
+                .filter((v) => v != null)
               return (
                 <button
-                  key={v.id}
-                  onClick={() => go('products', { id: String(v.id), team })}
-                  title={v.name + ' · ' + pct(val)}
+                  className={'panel kpi tone' + i}
+                  key={name}
+                  title={
+                    tip +
+                    (!team && data.history.length
+                      ? ' · Histórico desde ' +
+                        date(data.history[Math.min(15, data.history.length - 1)].date)
+                      : '')
+                  }
+                  onClick={() => go(page, params as Params)}
                 >
-                  <VendorMark node={v} />
-                  <span>{v.name}</span>
-                  <div className="track">
-                    <div style={{ width: (val || 0) + '%' }} />
+                  <div className="flex">
+                    <span className="tile">
+                      <Icon />
+                    </span>
+                    {name}
+                    <ArrowUpRight className="up" />
                   </div>
-                  <b>{val === null ? '—' : pct(val)}</b>
+                  <div className="flex between">
+                    <strong>{value}</strong>
+                    {!team && series.length > 2 && <Spark id={key} points={series} />}
+                  </div>
                 </button>
               )
             })}
-            {!m.vendors.length && <Empty />}
           </div>
-        </section>
-        <section className="panel">
-          <div className="panelHead">
-            <h2>Distribuição de conhecimento</h2>
-            <button className="icon" title="Consultar avaliações" onClick={() => go('skills', { team })}>
-              <ArrowUpRight />
-            </button>
-          </div>
-          {grades.length ? <Distribution rows={rows} /> : <Empty />}
-          <small className="footnote">
-            <Info /> {number(rows.length * people.length - grades.length)} combinações sem avaliação
-          </small>
-        </section>
-        <section className="panel">
-          <div className="panelHead">
-            <h2>Mapa de cobertura</h2>
-            <button onClick={() => go('skills', { view: 'heat', team })}>
-              Ver matriz <ChevronRight />
-            </button>
-          </div>
-          <Heatmap rows={rows} small />
-        </section>
-        <section className="panel">
-          <div className="panelHead">
-            <h2>Pontos de atenção</h2>
-            <button onClick={() => go('gaps', { team })}>
-              Ver todos <ChevronRight />
-            </button>
-          </div>
-          {critical.slice(0, 4).map((r) => (
-            <button className="alert line" key={r.id} onClick={() => open({ kind: 'details', row: r })}>
-              <span className={r.count ? 'warn' : 'danger'}>
-                <TriangleAlert />
-              </span>
-              <div>
-                {r.item.name} · {r.type.name}
-                <small>
-                  {r.count ? 'Apenas um profissional apto' : 'Sem profissional autônomo validado'}
-                </small>
+          <div className="gridCharts">
+            <section className="panel">
+              <div className="panelHead">
+                <h2>Cobertura por fabricante</h2>
+                <button onClick={() => go('products', { team })}>
+                  Ver todos <ChevronRight />
+                </button>
               </div>
-              <ChevronRight />
-            </button>
-          ))}
-          {!critical.length && <Empty>Sem alertas críticos.</Empty>}
-        </section>
-      </div>
-      <div className="panel quick">
-        {[
-          ['Fabricantes', m.vendors.length, 'products'],
-          ['Produtos e módulos', m.catalog.filter((n) => n.parentId).length, 'products'],
-          ['Competências mapeadas', rows.length, 'skills'],
-          [
-            'Produtos sem cobertura',
-            m.products.filter(
-              (p) =>
-                rows.some((r) => inNode(r, p.id) && r.required) &&
-                !rows.some((r) => inNode(r, p.id) && r.count && r.required),
-            ).length,
-            'coverage',
-          ],
-        ].map(([n, v, k]) => (
-          <button
-            key={n}
-            onClick={() => go(String(k), { team, ...(k === 'coverage' ? { uncovered: '1' } : {}) })}
-          >
-            <b>{v}</b> {n} <ArrowUpRight />
-          </button>
-        ))}
-      </div>
-      {!team && <Evolution />}
+              <div className="bars">
+                {m.vendors.slice(0, 6).map((v) => {
+                  const val = coverage(rows.filter((r) => r.root.id === v.id))
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => go('products', { id: String(v.id), team })}
+                      title={v.name + ' · ' + pct(val)}
+                    >
+                      <VendorMark node={v} />
+                      <span>{v.name}</span>
+                      <div className="track">
+                        <div style={{ width: (val || 0) + '%' }} />
+                      </div>
+                      <b>{val === null ? '—' : pct(val)}</b>
+                    </button>
+                  )
+                })}
+                {!m.vendors.length && <Empty />}
+              </div>
+            </section>
+            <section className="panel">
+              <div className="panelHead">
+                <h2>Distribuição de conhecimento</h2>
+                <button
+                  className="icon"
+                  title="Consultar avaliações"
+                  onClick={() => go('skills', { team })}
+                >
+                  <ArrowUpRight />
+                </button>
+              </div>
+              {grades.length ? <Distribution rows={rows} /> : <Empty />}
+              <small className="footnote">
+                <Info /> {number(rows.length * people.length - grades.length)} combinações sem avaliação
+              </small>
+            </section>
+            <section className="panel">
+              <div className="panelHead">
+                <h2>Mapa de cobertura</h2>
+                <button onClick={() => go('skills', { view: 'heat', team })}>
+                  Ver matriz <ChevronRight />
+                </button>
+              </div>
+              <Heatmap rows={rows} small />
+            </section>
+            <section className="panel">
+              <div className="panelHead">
+                <h2>Pontos de atenção</h2>
+                <button onClick={() => go('gaps', { team })}>
+                  Ver todos <ChevronRight />
+                </button>
+              </div>
+              {critical.slice(0, 4).map((r) => (
+                <button
+                  className="alert line"
+                  key={r.id}
+                  onClick={() => open({ kind: 'details', row: r })}
+                >
+                  <span className={r.count ? 'warn' : 'danger'}>
+                    <TriangleAlert />
+                  </span>
+                  <div>
+                    {r.item.name} · {r.type.name}
+                    <small>
+                      {r.count ? 'Apenas um profissional apto' : 'Sem profissional autônomo validado'}
+                    </small>
+                  </div>
+                  <ChevronRight />
+                </button>
+              ))}
+              {!critical.length && <Empty>Sem alertas críticos.</Empty>}
+            </section>
+          </div>
+          <div className="panel quick">
+            {[
+              ['Fabricantes', m.vendors.length, 'products'],
+              ['Produtos e módulos', m.catalog.filter((n) => n.parentId).length, 'products'],
+              ['Competências mapeadas', rows.length, 'skills'],
+              [
+                'Produtos sem cobertura',
+                m.products.filter(
+                  (p) =>
+                    rows.some((r) => inNode(r, p.id) && r.required) &&
+                    !rows.some((r) => inNode(r, p.id) && r.count && r.required),
+                ).length,
+                'coverage',
+              ],
+            ].map(([n, v, k]) => (
+              <button
+                key={n}
+                onClick={() => go(String(k), { team, ...(k === 'coverage' ? { uncovered: '1' } : {}) })}
+              >
+                <b>{v}</b> {n} <ArrowUpRight />
+              </button>
+            ))}
+          </div>
+          {!team && <Evolution />}
+        </>
+      )}
     </div>
   )
 }

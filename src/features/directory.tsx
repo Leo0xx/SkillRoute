@@ -1,3 +1,5 @@
+import { AssignedVendors } from './roster'
+import { peopleFor, vendorsFor } from '@/domain/roster'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -65,18 +67,23 @@ function PersonCard({
   children?: React.ReactNode
   context?: Row
 }) {
+  const { m } = useApp()
+  const vendors = vendorsFor(m, p.id)
   return (
     <article className="panel stack">
       <PersonLink p={p} row={context} />
       <p>{p.role}</p>
-      <div className="flex wrap">
-        {[...new Set(rows.map((r) => r.root.name))].slice(0, 3).map((n) => (
-          <span className="pill" key={n}>
-            {n}
-          </span>
-        ))}
-        {!rows.length && <small>Sem competências validadas no nível autônomo.</small>}
-      </div>
+      {!!vendors.length && <AssignedVendors p={p} />}
+      {(!vendors.length || !!rows.length) && (
+        <div className="flex wrap">
+          {[...new Set(rows.map((r) => r.root.name))].slice(0, 3).map((n) => (
+            <span className="pill" key={n}>
+              {n}
+            </span>
+          ))}
+          {!rows.length && <small>Sem competências validadas no nível autônomo.</small>}
+        </div>
+      )}
       <div className="flex between wrap">
         {children}
         <Contact p={p} row={context} />
@@ -91,7 +98,17 @@ export function People() {
   const people = m.people.filter(
     (p) =>
       (!f.team || String(p.teamId) === f.team) &&
-      contains([p.name, p.role, p.email, titleFor(p, m)].join(' '), f.q),
+      (!f.vendor || vendorsFor(m, p.id).some((v) => v.id === +f.vendor)) &&
+      contains(
+        [
+          p.name,
+          p.role,
+          p.email,
+          titleFor(p, m),
+          ...vendorsFor(m, p.id).flatMap((v) => [v.name, ...v.aliases]),
+        ].join(' '),
+        f.q,
+      ),
   )
   const compare = m.people.filter((p) => f.compare?.split(',').includes(String(p.id))).slice(0, 4)
   if (person) return <Profile p={person} />
@@ -101,7 +118,11 @@ export function People() {
       <div className="heading">
         <div>
           <h1>Pessoas</h1>
-          <p>Diretório de colaboradores ativos e especialidades validadas.</p>
+          <p>
+            {m.assignments.length
+              ? 'Técnicos e fabricantes atendidos pela equipe de cibersegurança.'
+              : 'Diretório de colaboradores ativos e especialidades validadas.'}
+          </p>
         </div>
         {data.write && (
           <button className="btn primary" onClick={() => open({ kind: 'edit', entity: 'employee' })}>
@@ -112,7 +133,7 @@ export function People() {
       </div>
       <div className="toolbar">
         <SearchBox
-          placeholder="Buscar pessoa ou cargo"
+          placeholder={m.assignments.length ? 'Buscar pessoa ou fabricante' : 'Buscar pessoa ou cargo'}
           value={f.q || ''}
           change={(q) => go('people', { ...f, q }, true)}
         />
@@ -122,6 +143,14 @@ export function People() {
           items={m.teams.map((t) => [t.id, t.name])}
           onChange={(team) => go('people', { ...f, team }, true)}
         />
+        {!!m.assignments.length && (
+          <Select
+            label="Fabricante"
+            value={f.vendor}
+            items={m.vendors.filter((v) => v.inScope).map((v) => [v.id, v.name])}
+            onChange={(vendor) => go('people', { ...f, vendor }, true)}
+          />
+        )}
         <Tabs
           items={['Cards', 'Lista']}
           active={f.view || 'Cards'}
@@ -178,6 +207,37 @@ function Compare({ people }: { people: Person[] }) {
         items={m.catalog.map((n) => [n.id, n.name])}
         onChange={select}
       />
+      {!!m.assignments.length && (
+        <div className="panel scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Fabricantes atendidos</th>
+                {people.map((p) => (
+                  <th key={p.id}>{p.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {m.vendors
+                .filter((v) => peopleFor(m, v.id).some((p) => people.includes(p)))
+                .map((v) => (
+                  <tr key={v.id}>
+                    <td>
+                      <div className="flex">
+                        <VendorMark node={v} />
+                        {v.name}
+                      </div>
+                    </td>
+                    {people.map((p) => (
+                      <td key={p.id}>{peopleFor(m, v.id).includes(p) ? 'Vinculado' : '—'}</td>
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="panel scroll">
         <table>
           <thead>
@@ -245,13 +305,17 @@ function Profile({ p }: { p: Person }) {
           <p>
             {p.role} · {titleFor(p, m)}
           </p>
-          <button
-            className="link"
-            onClick={() => navigator.clipboard.writeText(p.email).then(() => notify('E-mail copiado.'))}
-          >
-            {p.email}
-            <Copy />
-          </button>
+          {p.email && (
+            <button
+              className="link"
+              onClick={() =>
+                navigator.clipboard.writeText(p.email!).then(() => notify('E-mail copiado.'))
+              }
+            >
+              {p.email}
+              <Copy />
+            </button>
+          )}
         </div>
         <Contact p={p} row={rows.find((r) => r.id === +params.skill)} />
         {data.write && (
@@ -264,6 +328,15 @@ function Profile({ p }: { p: Person }) {
           </button>
         )}
       </section>
+      {!!vendorsFor(m, p.id).length && (
+        <section className="panel stack">
+          <h2>Fabricantes atendidos</h2>
+          <AssignedVendors p={p} />
+          <small>
+            Vínculos de atendimento. Avaliações e certificações são registradas separadamente.
+          </small>
+        </section>
+      )}
       <Tabs items={['Competências', 'Resumo', 'Certificações', 'Histórico']} active={tab} change={set} />
       <div className="panel">
         {tab === 'Certificações' ? (
@@ -326,12 +399,17 @@ export function Products() {
   const qualified = (rows: Row[]) =>
     m.people.filter((p) => rows.some((r) => r.grades.some((a) => a.employeeId === p.id && eligible(a))))
   const people = qualified(rows)
+  const root = n ? m.path(n.id)[0] : null
+  const directory = m.assignments.length > 0
+  const assigned = root ? peopleFor(m, root.id, f.team) : []
   const cards = (
     <div className={view === 'Lista' ? 'list' : 'cards'}>
       {list.map((node) => {
         const subset = teamRows.filter((r) => inNode(r, node.id))
         const value = coverage(subset)
         const productCount = m.products.filter((c) => c.parentId === node.id).length
+        const brand = m.path(node.id)[0]
+        const contacts = peopleFor(m, brand.id, f.team)
         const blank = node.kind === 'vendor' && !productCount && !subset.length
         return (
           <button
@@ -347,7 +425,29 @@ export function Products() {
               <h2>{node.name}</h2>
               <ChevronRight />
             </div>
-            {blank ? (
+            {directory ? (
+              <>
+                <small>
+                  {node.kind === 'vendor'
+                    ? productCount + (productCount === 1 ? ' produto' : ' produtos')
+                    : brand.name}
+                </small>
+                {!brand.inScope ? (
+                  <span className="pill">Infraestrutura · Fora do escopo</span>
+                ) : contacts.length ? (
+                  <div className="flex wrap">
+                    {contacts.map((p) => (
+                      <span className="flex" key={p.id}>
+                        <Avatar p={p} />
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="pill warn">Sem técnico indicado</span>
+                )}
+              </>
+            ) : blank ? (
               <small>Sem produtos cadastrados</small>
             ) : (
               <>
@@ -416,7 +516,11 @@ export function Products() {
               .path(n.id)
               .map((v) => v.name)
               .join(' › ')}{' '}
-            · {people.length} profissionais aptos · Cobertura {pct(coverage(rows))}
+            {directory
+              ? root?.inScope
+                ? ' · Cibersegurança'
+                : ' · Infraestrutura fora do escopo'
+              : ' · ' + people.length + ' profissionais aptos · Cobertura ' + pct(coverage(rows))}
           </p>
         </div>
         <div className="flex wrap">
@@ -429,31 +533,63 @@ export function Products() {
               <Pencil />
             </button>
           )}
-          <button className="btn" onClick={() => go('skills', { node: f.id, team: f.team })}>
-            <Grid2x2 />
-            Matriz
-          </button>
-          <button
-            className="btn primary"
-            onClick={() =>
-              ask(
-                'Quem conhece ' +
-                  m
-                    .path(n.id)
-                    .map((v) => v.name)
-                    .join(' ') +
-                  '?',
-              )
-            }
-          >
-            <Sparkles />
-            Encontrar especialista
-          </button>
+          {root?.inScope && (
+            <>
+              <button
+                className="btn"
+                onClick={() =>
+                  go(
+                    'skills',
+                    directory
+                      ? { view: 'assignments', vendor: String(root.id) }
+                      : { node: f.id, team: f.team },
+                  )
+                }
+              >
+                <Grid2x2 />
+                Matriz
+              </button>
+              <button
+                className="btn primary"
+                onClick={() =>
+                  ask(
+                    'Quem conhece ' +
+                      m
+                        .path(n.id)
+                        .map((v) => v.name)
+                        .join(' ') +
+                      '?',
+                  )
+                }
+              >
+                <Sparkles />
+                {directory ? 'Consultar assistente' : 'Encontrar especialista'}
+              </button>
+            </>
+          )}
         </div>
       </div>
       {f.team && <small>Equipe · {m.teams.find((t) => t.id === +f.team)?.name}</small>}
+      {directory && root?.inScope && (
+        <section className="panel stack">
+          <h2>Técnicos vinculados a {root.name}</h2>
+          <div className="flex wrap">
+            {assigned.map((p) => (
+              <PersonLink key={p.id} p={p} />
+            ))}
+            {!assigned.length && <small>Sem técnico indicado.</small>}
+          </div>
+          <small>
+            O vínculo é com o fabricante. A aptidão por produto e atividade depende de uma avaliação.
+          </small>
+        </section>
+      )}
       {cards}
-      {n.kind === 'vendor' && !rows.length && !list.length ? (
+      {!root?.inScope ? (
+        <p className="hint">
+          Os produtos de infraestrutura permanecem no catálogo e estão fora dos indicadores e alertas.
+        </p>
+      ) : n.kind === 'vendor' && !rows.length && !list.length ? (
         <div className="panel stack">
           <Empty>Este fabricante ainda não tem produtos ou competências cadastrados.</Empty>
           {data.write && (
@@ -469,11 +605,16 @@ export function Products() {
       ) : (
         <>
           <Tabs
-            items={['Competências', 'Pessoas', 'Cobertura', 'Certificações']}
+            items={[
+              'Competências',
+              directory ? 'Pessoas aptas' : 'Pessoas',
+              'Cobertura',
+              'Certificações',
+            ]}
             active={tab}
             change={set}
           />
-          {tab === 'Pessoas' ? (
+          {tab.startsWith('Pessoas') ? (
             <div className="cards">
               {people.map((p) => (
                 <PersonCard
@@ -503,7 +644,12 @@ export function Products() {
                     >
                       {r.item.name} · {r.type.name}
                       <span>
-                        {r.count} aptos / meta {r.target} <ChevronRight />
+                        {r.required
+                          ? r.count + ' aptos / meta ' + r.target
+                          : r.grades.length
+                            ? r.count + ' aptos'
+                            : 'Sem avaliação'}{' '}
+                        <ChevronRight />
                       </span>
                     </button>
                   ))}

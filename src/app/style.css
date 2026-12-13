@@ -1063,6 +1063,7 @@ summary:hover,
   border-radius: 7px;
 }
 .tabs button.chosen {
+  opacity: 1;
   background: var(--surface);
   color: var(--accent);
   box-shadow: 0 1px 4px #191b2b16;
@@ -1990,4 +1991,169 @@ main > .heading {
   field-sizing: content;
   min-height: 52px;
   max-height: 175px;
+}
+.directoryLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 30%);
+  gap: var(--gap);
+  align-items: start;
+}
+.directoryLayout .searchBox {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.rosterRows {
+  max-height: 64dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.rosterRow {
+  display: grid;
+  grid-template-columns: minmax(170px, 32%) 1fr;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+  min-height: 68px;
+}
+.rosterRow:last-child {
+  border-bottom: 0;
+}
+.vendorName,
+.personTag,
+.vendorLink {
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  font-weight: 590;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.vendorName .vendorMark {
+  --mark-size: 24px;
+}
+.personTag,
+.vendorLink {
+  border-radius: 10px;
+  background: var(--soft);
+  padding: 5px 10px 5px 6px;
+  font-weight: 520;
+}
+.personTag:hover,
+.vendorLink:hover,
+.assigned:hover {
+  background: var(--wash);
+  color: var(--accent);
+}
+.personTag .avatar {
+  width: 25px;
+  height: 25px;
+  font-size: 10px;
+}
+.vendorLink .vendorMark {
+  --mark-size: 20px;
+}
+.vendorName:hover,
+.rosterSide button:hover {
+  color: var(--accent);
+}
+.rosterSide .panelHead {
+  margin-bottom: 10px;
+}
+.rosterSide .result {
+  padding: 10px 0;
+  font-size: 14px;
+}
+.rosterSide .result small {
+  font-weight: 400;
+  margin-top: 2px;
+}
+.rosterSide .result > svg {
+  color: var(--muted);
+}
+.kpi .denominator {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 520;
+}
+.kpi .track {
+  max-width: 44%;
+}
+.assignments {
+  max-height: 65dvh;
+}
+.assignments th,
+.assignments td {
+  text-align: center;
+  padding: 9px 5px;
+  min-width: 88px;
+}
+.assignments th {
+  background: var(--surface);
+  font-size: 12px;
+}
+.assignments thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.assignments th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  min-width: 190px;
+}
+.assignments thead th:first-child {
+  z-index: 2;
+}
+.assignments thead button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 82px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  margin: auto;
+}
+.assignments .assigned {
+  background: var(--wash);
+  color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 30px;
+  border-radius: 8px;
+}
+.assigned svg {
+  stroke-width: 2.5;
+}
+.unassigned {
+  color: var(--faint);
+}
+@media (max-width: 1120px) {
+  .directoryLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 670px) {
+  .rosterRow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .assignments th:first-child {
+    min-width: 132px;
+    max-width: 135px;
+    white-space: normal;
+  }
+  .assignments .vendorMark {
+    display: none;
+  }
+  .rosterRows {
+    max-height: none;
+  }
+  .kpi .track {
+    display: none;
+  }
 }

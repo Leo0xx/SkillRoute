@@ -158,6 +158,7 @@ export function PersonLink({ p, row }: { p: Person; row?: Row }) {
 }
 export function Contact({ p, row, compact }: { p: Person; row?: Row; compact?: boolean }) {
   const { open } = useApp()
+  if (!p.upn) return null
   return (
     <button
       title="Contatar pelo Teams"
@@ -178,7 +179,8 @@ export function ContactModal({ p, row }: { p: Person; row?: Row }) {
       (row ? row.type.name.toLocaleLowerCase('pt-BR') + ' de ' + row.item.name : 'uma demanda técnica') +
       '. Você poderia me ajudar?',
   )
-  const href = data.teamsEnabled && buildTeamsChatUrl(p.upn, msg, data.tenant)
+  const upn = p.upn
+  const href = data.teamsEnabled && upn && buildTeamsChatUrl(upn, msg, data.tenant)
   function copy(s: string) {
     navigator.clipboard.writeText(s).then(
       () => notify('Copiado para a área de transferência.'),
@@ -194,10 +196,14 @@ export function ContactModal({ p, row }: { p: Person; row?: Row }) {
           <small>{p.role}</small>
         </div>
       </div>
-      <button className="link" onClick={() => copy(p.upn)}>
-        {p.upn}
-        <Copy />
-      </button>
+      {upn ? (
+        <button className="link" onClick={() => copy(upn)}>
+          {upn}
+          <Copy />
+        </button>
+      ) : (
+        <small>UPN não informado.</small>
+      )}
       {row && <div className="hint">{row.label}</div>}
       <label>
         Mensagem sugerida
@@ -249,7 +255,7 @@ export function RowModal({ row }: { row: Row }) {
     <Modal title={row.item.name} drawer>
       <h3>{row.type.name}</h3>
       <div className="hint">
-        {row.count} profissionais aptos · Meta {row.target}
+        {row.count} profissionais aptos · {row.required ? 'Meta ' + row.target : 'Sem meta'}
       </div>
       {row.grades
         .slice()

@@ -15,3 +15,5 @@ Para uma futura homologação controlada, usar cadastro aprovado, DEMO_DATA=fals
 ## Outros serviços
 
 O provedor configurável está descrito em AI_ARCHITECTURE.md. Não há Active Directory, Entra ID, LDAP, Microsoft Graph, sincronização de calendários, bots ou webhooks.
+
+No diretório local, o UPN é opcional. O botão de contato fica oculto sem esse dado. A importação de vínculos não deduz endereços a partir do nome. O processo cyber mantém Teams e interpretação externa desativados.

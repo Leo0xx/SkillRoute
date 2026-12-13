@@ -5,7 +5,8 @@ import type { Prisma } from '../generated/client/client'
 // Project operational records again on the server. Inactive records remain editable locally.
 type Payload = Json<Awaited<ReturnType<typeof readAll>>>
 export function activeOnly(input: Payload): Payload {
-  const { departments, teams, people, catalog, types, rows, assessments, credentials } = project(input)
+  const { departments, teams, people, assignments, catalog, types, rows, assessments, credentials } =
+    project(input)
   const identifiers = (records: { id: number }[]) => new Set(records.map((r) => r.id))
   const visible = new Map(
     Object.entries({
@@ -25,6 +26,7 @@ export function activeOnly(input: Payload): Payload {
     people,
     catalog,
     types,
+    assignments,
     assessments,
     credentials,
     skills: input.skills.filter((s) => visible.get('skill')!.has(s.id)),
@@ -49,7 +51,7 @@ export async function activeAssessment(tx: Prisma.TransactionClient, id: number)
     if (visited.has(node)) return false
     visited.add(node)
     const item: { parentId: number | null } | null = await tx.catalog.findUnique({
-      where: { id: node, active: true },
+      where: { id: node, active: true, inScope: true },
       select: { parentId: true },
     })
     if (!item) return false

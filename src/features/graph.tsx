@@ -1,3 +1,4 @@
+import { peopleFor } from '@/domain/roster'
 import { VendorMark } from '@/components/vendor-mark'
 import { useState } from 'react'
 import { ReactFlow, Background, Controls, MiniMap, type Node, type Edge } from '@xyflow/react'
@@ -9,7 +10,11 @@ export default function Graph() {
   const [node, set] = useState(''),
     [skill, choose] = useState(''),
     [selected, select] = useState('')
-  const n = m.catalog.find((c) => c.id === +node) || m.products[0]
+  const directory = !!m.assignments.length
+  const scope = directory
+    ? m.vendors.filter((v) => v.inScope).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    : m.catalog.filter((n) => m.rows.some((r) => r.catalogId === n.id))
+  const n = scope.find((c) => c.id === +node) || scope[0]
   const rows = m.rows.filter((r) => r.catalogId === n?.id)
   const r = rows.find((s) => s.id === +skill) || rows[0]
   const grades = r?.grades.filter((a) => eligible(a)) || []
@@ -39,7 +44,21 @@ export default function Graph() {
         style: { stroke: 'var(--accent)' },
       })
   }
-  if (n && r) {
+  if (directory && n) {
+    const persons = peopleFor(m, n.id)
+    add(
+      'n' + n.id,
+      <span className="flex">
+        <VendorMark node={n} />
+        {n.name}
+      </span>,
+      0,
+      0,
+    )
+    persons.forEach((person, i) =>
+      add('p' + person.id, person.name, (i - (persons.length - 1) / 2) * 210, 160, 'n' + n.id),
+    )
+  } else if (n && r) {
     let parent = ''
     m.path(n.id).forEach((c, i) => {
       add(
@@ -73,10 +92,14 @@ export default function Graph() {
   return (
     <div className="stack">
       <h1>Knowledge Graph</h1>
-      <p>Selecione uma conexão para explorar o catálogo, a avaliação ou a pessoa.</p>
+      <p>
+        {directory
+          ? 'Vínculos de atendimento por fabricante. Selecione um técnico para consultar o perfil.'
+          : 'Selecione uma conexão para explorar o catálogo, a avaliação ou a pessoa.'}
+      </p>
       <div className="toolbar">
         <Select
-          label="Produto"
+          label={directory ? 'Fabricante' : 'Produto'}
           value={String(n?.id)}
           all={false}
           onChange={(v) => {
@@ -84,26 +107,26 @@ export default function Graph() {
             choose('')
             select('')
           }}
-          items={m.catalog
-            .filter((n) => m.rows.some((r) => r.catalogId === n.id))
-            .map((n) => [
-              n.id,
-              m
-                .path(n.id)
-                .map((v) => v.name)
-                .join(' › '),
-            ])}
+          items={scope.map((n) => [
+            n.id,
+            m
+              .path(n.id)
+              .map((v) => v.name)
+              .join(' › '),
+          ])}
         />
-        <Select
-          label="Competência"
-          value={String(r?.id)}
-          all={false}
-          items={rows.map((r) => [r.id, r.type.name])}
-          onChange={(v) => {
-            choose(v)
-            select('')
-          }}
-        />
+        {!directory && (
+          <Select
+            label="Competência"
+            value={String(r?.id)}
+            all={false}
+            items={rows.map((r) => [r.id, r.type.name])}
+            onChange={(v) => {
+              choose(v)
+              select('')
+            }}
+          />
+        )}
       </div>
       {p && (
         <div className="panel flex between">
@@ -111,13 +134,14 @@ export default function Graph() {
           <Contact p={p} row={r} />
         </div>
       )}
-      {r ? (
+      {r || directory ? (
         <div className="graph panel">
           <ReactFlow
-            key={r.id}
+            key={directory ? n.id : r.id}
             nodes={nodes}
             edges={edges}
             fitView
+            fitViewOptions={{ maxZoom: 1.25 }}
             nodesDraggable={false}
             nodesConnectable={false}
             onNodeClick={(_, node) =>

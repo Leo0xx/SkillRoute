@@ -23,7 +23,13 @@ export function project(data: Input) {
   }
   const catalog = data.catalog.filter((n) => path(n.id).every((n) => n.active))
   const types = data.types.filter((t) => t.active)
-  const activeCatalog = new Set(catalog.map((n) => n.id))
+  const activeCatalog = new Set(catalog.filter((n) => path(n.id)[0].inScope).map((n) => n.id))
+  const assignments = data.assignments.filter(
+    (a) =>
+      activePeople.has(a.employeeId) &&
+      activeCatalog.has(a.vendorId) &&
+      byId.get(a.vendorId)?.kind === 'vendor',
+  )
   const activeTypes = new Map(types.map((t) => [t.id, t]))
   const skills = data.skills.filter(
     (s) => s.active && activeCatalog.has(s.catalogId) && activeTypes.has(s.typeId),
@@ -56,6 +62,7 @@ export function project(data: Input) {
     }
   })
   return {
+    assignments,
     departments,
     people,
     catalog,

@@ -38,6 +38,7 @@ export function scopeModel(m: Model, s: Scope, now = Date.now()): Model {
   return {
     ...m,
     people,
+    assignments: m.assignments.filter((a) => ids.has(a.employeeId)),
     rows,
     assessments: m.assessments.filter((a) => ids.has(a.employeeId)),
     credentials: m.credentials.filter((c) => ids.has(c.employeeId)),

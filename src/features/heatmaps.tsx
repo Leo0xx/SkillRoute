@@ -36,7 +36,9 @@ export function MatrixHeatmap({ rows, people }: { rows: Row[]; people: Person[] 
         />
         <small>
           {axis === 'products'
-            ? 'Profissionais aptos em relação à meta'
+            ? rows.some((r) => r.required)
+              ? 'Profissionais aptos · Cor indica cumprimento da meta quando definida'
+              : 'Profissionais aptos · Sem metas de cobertura'
             : groupByVendor
               ? 'Atividades com autonomia validada por pessoa'
               : 'Níveis de 0 a 4 · Traço indica ausência de nota nos filtros atuais'}
@@ -139,16 +141,18 @@ export function MatrixHeatmap({ rows, people }: { rows: Row[]; people: Person[] 
                 </span>
                 <GradeBadge a={a} />
               </button>
-              <button
-                className="icon"
-                title="Contatar pelo Teams"
-                onClick={() => {
-                  select(null)
-                  open({ kind: 'contact', person: selected.person, row: r })
-                }}
-              >
-                <MessageCircle />
-              </button>
+              {selected.person.upn && (
+                <button
+                  className="icon"
+                  title="Contatar pelo Teams"
+                  onClick={() => {
+                    select(null)
+                    open({ kind: 'contact', person: selected.person, row: r })
+                  }}
+                >
+                  <MessageCircle />
+                </button>
+              )}
             </div>
           ))}
           {!detail?.length && <Empty />}

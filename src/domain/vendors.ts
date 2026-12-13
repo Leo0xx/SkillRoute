@@ -13,6 +13,7 @@ export type Brand = {
 export const brands: Brand[] = [
   { name: 'Aiuken', file: 'Aiuken.png' },
   { name: 'Akamai', file: 'Akamai.png', scale: 1.45 },
+  { name: 'Arista Networks', names: ['Arista', 'Arista Network'], file: 'Arista.png' },
   { name: 'Cato Networks', file: 'CATO.png', names: ['CATO'] },
   { name: 'Claroty', file: 'Claroty.png' },
   { name: 'Cymulate', file: 'Cymulate.png' },
@@ -20,6 +21,7 @@ export const brands: Brand[] = [
   { name: 'ExaGrid', file: 'Exagrid.webp', wide: true, scale: 1.46 },
   { name: 'F5', file: 'F5.png' },
   { name: 'Forescout', file: 'Forescout.png', scale: 1.35 },
+  { name: 'Gigamon', file: 'Gigamon.png' },
   { name: 'Hillstone Networks', file: 'Hillstone.png', names: ['Hillstone'], wide: true, scale: 1.2 },
   { name: 'Lenovo', file: 'Lenovo.png', wide: true, scale: 1.42 },
   { name: 'Netskope', file: 'Netskope.png', scale: 1.4 },

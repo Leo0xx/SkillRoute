@@ -20,5 +20,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - Ler PRODUCT_REQUIREMENTS.md, PROGRESS.md e os documentos do módulo alterado. Manter as decisões e os resultados reproduzíveis em português brasileiro.
 - Preservar o monólito modular e as regras de elegibilidade no servidor. Comunicar alterações de esquema com migration e teste. Não confundir nível zero com ausência de avaliação.
-- Usar exclusivamente dados fictícios em desenvolvimento e captura. Sem autenticação, RBAC individual, envio automático de mensagens ou exposição pública.
+- Manter dados fictícios em desenvolvimento, testes, capturas e Git. Restringir os nomes e vínculos autorizados ao diretório privado em leitura e ao arquivo local fora do repositório. Sem autenticação, RBAC individual, envio automático de mensagens ou exposição pública.
 - Fechar o ciclo de cada fluxo com persistência, estados vazios e de erro, teste em claro e escuro e registro do que foi realmente executado. Comandos em README.md.

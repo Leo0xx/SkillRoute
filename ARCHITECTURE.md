@@ -24,3 +24,9 @@ Primeiro o modelo e o vocabulário visual, depois o caminho completo de cadastro
 A projeção operacional indexa pessoas, tipos e avaliações por chave antes de montar as linhas. Em leitura, o servidor aplica essa projeção antes de enviar os dados. O histórico usa páginas de 20 revisões em ordem decrescente de ID. Quando houver mais, passar o valor de `X-Next-Cursor` no parâmetro `before` da próxima consulta. Novos registros na primeira página não deslocam as páginas antigas.
 
 Os parâmetros `columns`, `group` e `axis` descrevem a seleção e as vistas da matriz em links compartilhados. A seleção das pessoas vale também para o CSV. O nível zero permanece distinto da ausência de avaliação. O editor rápido persiste alterações pela mesma transação do painel detalhado. O assistente aceita filtros estruturados opcionais em `scope`, aplicados pelo servidor local.
+
+## Diretório de atendimento na versão 0.3.0
+
+O banco local de demonstração, o laboratório e o diretório autorizado usam o mesmo schema em bases separadas. O comando em scripts/cyber.mjs seleciona o destino local e o modo de execução. A carga via prisma/roster.ts reaproveita prisma/taxonomy.ts e o manifesto de marcas. O cadastro de pessoas não cria contas.
+
+A projeção em src/domain/project.ts exclui do cálculo os descendentes de raízes fora do escopo e os vínculos de pessoas inativas. O catálogo permanece completo. Com vínculos ativos, o painel, o grafo, a matriz, a cobertura e as lacunas abrem na visão de atendimento. A tabela de competências continua disponível. O assistente separa contatos por fabricante dos resultados avaliados. Sem vínculos ativos, as visões tradicionais de competências são o padrão. Uma configuração explícita do tipo de diretório será necessária para utilizar essa visão com zero vínculos.

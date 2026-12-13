@@ -5,47 +5,7 @@ import { snapshot } from '../src/server/repository'
 import { day, norm } from '../src/domain/metrics'
 import type { Status } from '../src/generated/client/client'
 
-const catalogue: [string, string[], number][] = [
-  ['SentinelOne', ['AI Security', 'EDR/XDR', 'AI SIEM', 'Identity Security', 'Cloud Security'], 0.92],
-  ['Picus Security', ['Security Control Validation', 'Attack Path Validation'], 0.85],
-  [
-    'Delinea',
-    [
-      'Endpoint Privilege Management',
-      'Secret Server',
-      'Privileged Remote Access',
-      'Privilege Control for Servers',
-      'Identity Security',
-    ],
-    0.65,
-  ],
-  ['Cato Networks', ['Cato SASE Cloud', 'SD-WAN'], 0.55],
-  ['Nutanix', ['Cloud Infrastructure', 'Cloud Manager'], 0.76],
-  ['Veeam', ['Backup & Replication', 'Veeam ONE'], 0.88],
-  ['F5', ['BIG-IP'], 0.75],
-  ['Lenovo', ['ThinkSystem'], 0.52],
-  ['Zadara', ['zStorage'], 0.3],
-  ['Parallels', ['RAS'], 0.65],
-  ['ExaGrid', ['Tiered Backup Storage'], 0],
-]
-const activities = [
-  'Apresentação técnica',
-  'Demonstração',
-  'Prova de conceito',
-  'Implementação',
-  'Troubleshooting',
-  'Suporte técnico',
-  'Análise de termo de referência',
-  'Conhecimento conceitual',
-  'Apresentação comercial',
-  'Dimensionamento',
-  'Licenciamento',
-  'Arquitetura de soluções',
-  'Integrações',
-  'Elaboração de proposta técnica',
-  'Treinamento',
-  'Consultoria',
-]
+import { catalogue, activities } from './taxonomy'
 const names = [
   'Mariana Ribeiro',
   'Rafael Costa',

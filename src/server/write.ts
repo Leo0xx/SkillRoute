@@ -11,7 +11,13 @@ const named = z.object(base)
 const command = z.discriminatedUnion('entity', [
   named.extend({ entity: z.literal('department') }),
   named.extend({ entity: z.literal('team'), departmentId: id }),
-  named.extend({ entity: z.literal('employee'), teamId: id, email: address, upn: address, role: name }),
+  named.extend({
+    entity: z.literal('employee'),
+    teamId: id,
+    email: address.nullable(),
+    upn: address.nullable(),
+    role: name,
+  }),
   named.extend({
     entity: z.literal('catalog'),
     parentId: id.nullable(),

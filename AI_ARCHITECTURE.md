@@ -25,3 +25,9 @@ O interpretador local separa trechos com “e”, vírgula, sinal de mais ou pon
 Os seletores de departamento, equipe e certificação aplicam um recorte no servidor antes de buscar resultados e lacunas. Uma certificação precisa estar emitida, ativa e dentro da validade. O recorte aparece em cada pergunta e é descartado em Nova conversa. Esses filtros estruturados permanecem no servidor local. O texto digitado pelo usuário pode repetir informações, inclusive sensíveis.
 
 A linguagem livre continua limitada. Nomes desconhecidos junto de um fabricante reconhecido podem ampliar indevidamente o escopo. Confirme os critérios mostrados. Ainda faltam interpretação livre completa dos filtros, melhores esclarecimentos, feedback e streaming.
+
+## Consulta local do diretório
+
+Com vínculos ativos, o servidor usa o interpretador local. Os comandos de diretório também desativam o provedor externo. Perguntas de atendimento retornam contatos agrupados por fabricante. Para POC, implementação, produto específico ou especialidade, o servidor distingue contatos das correspondências validadas. Atribuir um fabricante jamais cria uma nota ou confirma autonomia. O termo “Arista Network” resolve o mesmo fabricante de “Arista” e “Arista Networks”.
+
+Sem metas obrigatórias, a pergunta geral de lacunas no diretório informa fabricantes sem técnico. Consultas sobre infraestrutura recebem uma indicação de escopo. O interpretador pede confirmação para alguns nomes desconhecidos depois de uma marca. A análise por regras ainda pode rejeitar expressões naturais ou interpretar termos desconhecidos como consulta geral.

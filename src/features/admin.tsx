@@ -151,6 +151,10 @@ export function EditModal({ entity, id, parentId }: { entity: string; id?: numbe
             entity,
             active: fd.has('active'),
           }
+          if (entity === 'employee') {
+            body.email = body.email || null
+            body.upn = body.upn || null
+          }
           if (entity === 'catalog') {
             body.kind = kind
             body.logoKey = kind === 'vendor' ? logo || null : null
@@ -187,8 +191,8 @@ export function EditModal({ entity, id, parentId }: { entity: string; id?: numbe
           <>
             {input('role', 'Cargo')}
             {relation('teamId', 'Equipe', data.teams)}
-            {input('email', 'E-mail', 'email')}
-            {input('upn', 'UPN do Teams', 'email')}
+            {input('email', 'E-mail', 'email', true)}
+            {input('upn', 'UPN do Teams', 'email', true)}
           </>
         )}
         {entity === 'catalog' && (

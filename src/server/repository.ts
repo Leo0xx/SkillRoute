@@ -3,7 +3,7 @@ import { db } from './db'
 import { coverage, eligible } from '../domain/metrics'
 import { project } from '../domain/project'
 export async function readCore(tx: Prisma.TransactionClient) {
-  const [departments, teams, people, catalog, types, skills, assessments, credentials] =
+  const [departments, teams, people, catalog, types, skills, assessments, credentials, assignments] =
     await Promise.all([
       tx.department.findMany({ orderBy: { id: 'asc' } }),
       tx.team.findMany({ orderBy: { id: 'asc' } }),
@@ -16,8 +16,12 @@ export async function readCore(tx: Prisma.TransactionClient) {
         orderBy: { id: 'asc' },
       }),
       tx.credential.findMany({ orderBy: { id: 'asc' } }),
+      tx.vendorAssignment.findMany({
+        select: { employeeId: true, vendorId: true },
+        orderBy: [{ vendorId: 'asc' }, { employeeId: 'asc' }],
+      }),
     ])
-  return { departments, teams, people, catalog, types, skills, assessments, credentials }
+  return { departments, teams, people, catalog, types, skills, assessments, credentials, assignments }
 }
 export type Core = Awaited<ReturnType<typeof readCore>>
 export async function snapshot(tx: Prisma.TransactionClient) {

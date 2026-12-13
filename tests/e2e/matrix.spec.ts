@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { Data } from '../../src/server/repository'
+test.beforeEach(async ({ request }) => {
+  if (process.env.CAPTURE === 'true') {
+    const data = await (await request.get('/api/data')).json()
+    expect(data.demo && data.assignments.length === 0, 'Capturas restritas à demonstração').toBe(true)
+  }
+})
 
 test('agrupamento, seleção de colunas, CSV e detalhamento dos mapas', async ({ page }) => {
   await page.goto('/skills?vendor=1')

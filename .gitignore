@@ -8,3 +8,7 @@ playwright-report
 *.log
 src/generated
 next-env.d.ts
+# Diretórios privados e cópias de segurança
+*.csv
+!tests/fixtures/directory.csv
+*.dump

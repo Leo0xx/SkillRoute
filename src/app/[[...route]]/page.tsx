@@ -1,4 +1,5 @@
 'use client'
+import { vendorsFor } from '@/domain/roster'
 import manifest from '../../../package.json'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { preference, persist } from '@/domain/preferences'
@@ -158,7 +159,15 @@ function Palette() {
   add('Ações', 'Encontrar especialista', () => go('assistant'))
   add('Ações', 'Alterar tema', () => open({ kind: 'settings' }))
   pages.filter(([k]) => data.write || k !== 'admin').forEach(([k, n]) => add('Páginas', n, () => go(k)))
-  m.people.forEach((p) => add('Pessoas', p.name, () => go('people', { id: String(p.id) }), p.role, p))
+  m.people.forEach((p) =>
+    add(
+      'Pessoas',
+      p.name,
+      () => go('people', { id: String(p.id) }),
+      [p.role, ...vendorsFor(m, p.id).flatMap((v) => [v.name, ...v.aliases])].join(' '),
+      p,
+    ),
+  )
   m.catalog.forEach((n) =>
     add(
       'Catálogo',

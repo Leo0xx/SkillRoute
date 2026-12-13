@@ -1,3 +1,4 @@
+import { RosterView } from './roster'
 import { preference, persist } from '@/domain/preferences'
 import { useEffect, useState } from 'react'
 import { VendorMark } from '@/components/vendor-mark'
@@ -175,6 +176,8 @@ export function Matrix() {
           store(saved)
       } catch {}
   }, [storageKey, page])
+  if (m.assignments.length && (f.view === 'assignments' || Object.keys(f).length === 0))
+    return <RosterView />
   const available = f.columns ? filterModel(m, { ...f, columns: '' }).people : null
   const { people, rows: filteredRows } = filterModel(m, { ...f, gap: gaps ? f.gap || 'all' : f.gap })
   const rows = f.uncovered
@@ -195,7 +198,9 @@ export function Matrix() {
       true,
     )
   }
-  const products = m.products.filter((n) => !f.vendor || String(n.parentId) === f.vendor)
+  const products = m.products.filter(
+    (n) => m.path(n.id)[0].inScope && (!f.vendor || String(n.parentId) === f.vendor),
+  )
   const view = f.view || (analytics ? 'coverage' : 'table')
   function select(key: string, label: string, items: [number | string, string][], reset: Params = {}) {
     return (
@@ -215,7 +220,12 @@ export function Matrix() {
       analytics
         ? [
             ['Competência', 'Aptos', 'Meta', 'Situação'],
-            ...rows.map((r) => [r.label, r.count, r.target, risk(r.count, r.target)]),
+            ...rows.map((r) => [
+              r.label,
+              r.count,
+              r.required ? r.target : '',
+              r.required ? risk(r.count, r.target) : 'Sem meta',
+            ]),
           ]
         : [
             ['Competência', ...people.map((p) => p.name)],
@@ -257,7 +267,10 @@ export function Matrix() {
       <section className="panel stack">
         <div className="toolbar">
           <SearchBox placeholder="Buscar competência" value={f.q || ''} change={(q) => change({ q })} />
-          {select('vendor', 'Fabricante', named(m.vendors), { product: '', module: '' })}
+          {select('vendor', 'Fabricante', named(m.vendors.filter((v) => v.inScope)), {
+            product: '',
+            module: '',
+          })}
           {select('product', 'Produto', named(products), { module: '' })}
           {select('type', 'Competência', named(m.types))}
           {!analytics &&
@@ -338,6 +351,9 @@ export function Matrix() {
         )}
         <div className="flex between wrap">
           <div className="tabs">
+            {!!m.assignments.length && (
+              <button onClick={() => go(page, { view: 'assignments' })}>Vínculos</button>
+            )}
             {(analytics
               ? [
                   ['coverage', 'Detalhes'],
@@ -489,12 +505,13 @@ function Coverage({ rows }: { rows: Row[] }) {
                       {r.label}
                     </button>
                   </td>
-                  <td>
-                    {r.count} / {r.target}
-                  </td>
+                  <td>{r.required ? r.count + ' / ' + r.target : '—'}</td>
                   <td>
                     <span
-                      className={'pill ' + (r.count >= r.target ? 'good' : r.count ? 'warn' : 'danger')}
+                      className={
+                        'pill ' +
+                        (!r.required ? '' : r.count >= r.target ? 'good' : r.count ? 'warn' : 'danger')
+                      }
                     >
                       {r.required ? risk(r.count, r.target) : 'Opcional'}
                     </span>

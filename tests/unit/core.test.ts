@@ -9,6 +9,7 @@ import { writable } from '../../src/server/policy'
 const base = { active: true },
   stamp = '2026-01-01T00:00:00.000Z'
 const m = project({
+  assignments: [],
   departments: [{ ...base, id: 1, name: 'Dept' }],
   teams: [{ ...base, id: 1, name: 'Team', departmentId: 1 }],
   people: [1, 2, 3].map((id) => ({
@@ -27,6 +28,7 @@ const m = project({
     id: i + 1,
     name,
     logoKey: null,
+    inScope: true,
     kind: i ? 'product' : 'vendor',
     parentId: i ? 1 : null,
     aliases: i === 1 ? ['EPM'] : [],
@@ -171,6 +173,7 @@ import { activeOnly } from '../../src/server/visibility'
 it('leitura exclui descendentes e eventos de um fabricante desativado', () => {
   const d = {
     departments: m.departments,
+    assignments: m.assignments,
     teams: m.teams,
     people: m.people,
     types: m.types,
@@ -189,4 +192,32 @@ it('leitura exclui descendentes e eventos de um fabricante desativado', () => {
   expect(visible.assessments).toHaveLength(0)
   expect(visible.events).toHaveLength(0)
   expect(visible.people).toHaveLength(2)
+})
+
+import { localAnswer } from '../../src/server/directory-search'
+it('distingue o vínculo de atendimento da recomendação de um especialista', () => {
+  const directory = { ...m, assignments: [{ employeeId: 1, vendorId: 1 }], rows: [], assessments: [] }
+  expect(localAnswer(directory, 'Quem atende Delinea?').contacts).toEqual([{ vendor: 1, people: [1] }])
+  expect(localAnswer(directory, 'Quem faz POC de Delinea?').matches).toEqual([])
+  expect(localAnswer(directory, 'POC de Delinea ProdutoDesconhecido').contacts).toBeUndefined()
+  expect(localAnswer(directory, 'Delinea está sem técnico?').unassigned).toEqual([])
+  expect(scopeModel(directory, { team: 99 }).assignments).toEqual([])
+})
+it('mantém o catálogo sem contar vínculos de inativos ou competências fora do escopo', () => {
+  const data = {
+    ...m,
+    skills: m.rows,
+    assignments: [
+      { employeeId: 1, vendorId: 1 },
+      { employeeId: 3, vendorId: 1 },
+    ],
+    people: [...m.people, { ...m.people[0], id: 3, active: false }],
+  }
+  expect(project(data).assignments).toEqual([{ employeeId: 1, vendorId: 1 }])
+  const filtered = project({ ...data, catalog: m.catalog.map((c) => ({ ...c, inScope: c.id !== 1 })) })
+  expect(filtered.catalog).toHaveLength(3)
+  expect(filtered.rows).toEqual([])
+  expect(filtered.assignments).toEqual([])
+  expect(filtered.assessments).toEqual([])
+  expect(localAnswer(filtered, 'Delinea está sem técnico?').message).toMatch(/fora do escopo/)
 })

@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { brands } from '../../src/domain/vendors'
 import { expect, test, type Page } from '@playwright/test'
+test.beforeEach(async ({ request }) => {
+  if (process.env.CAPTURE === 'true') {
+    const data = await (await request.get('/api/data')).json()
+    expect(data.demo && data.assignments.length === 0, 'Capturas restritas à demonstração').toBe(true)
+  }
+})
 
 async function choose(page: Page, theme: string) {
   await page.getByRole('button', { name: 'Alterar tema' }).click()
@@ -65,7 +71,7 @@ test('todos os logos do catálogo são exibidos nas duas paletas', async ({ page
   await page.setViewportSize({ width: 1440, height: 1900 })
   await page.goto('/products')
   const logos = page.locator('.product [data-vendor] img:visible')
-  await expect(logos).toHaveCount(25)
+  await expect(logos).toHaveCount(27)
   await expect(page.locator('.product .fallback')).toHaveCount(0)
   for (const theme of ['light', 'dark'] as const) {
     await choose(page, theme === 'dark' ? 'Escuro' : 'Claro')
@@ -124,6 +130,8 @@ test('todos os logos do catálogo são exibidos nas duas paletas', async ({ page
       'ExaGrid',
       'Hillstone Networks',
       'Thales',
+      'Gigamon',
+      'Arista Networks',
     ]) {
       const alpha = await page
         .locator('[data-vendor="' + brand + '"] img')
@@ -198,9 +206,9 @@ test('vínculo do logo e primeiro produto persistem no catálogo', async ({ page
   ).toBeVisible()
 })
 
-test('servidor envia os 26 originais sem conversão de formato ou cor', async ({ request }) => {
+test('servidor envia os 28 originais sem conversão de formato ou cor', async ({ request }) => {
   const files = brands.flatMap((b) => (b.dark ? [b.file, b.dark] : [b.file]))
-  expect(files).toHaveLength(26)
+  expect(files).toHaveLength(28)
   for (const name of files) {
     const response = await request.get('/vendors/' + name)
     expect(response.ok()).toBeTruthy()

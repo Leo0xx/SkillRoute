@@ -14,10 +14,14 @@ Tokens e breakpoints em src/app/style.css, ícone em src/app/icon.svg e public/b
 
 ## Marcas de fabricantes
 
-`VendorMark` exibe os arquivos originais locais do segundo pacote, sem conversão, filtros de cor ou opacidade. A interface usa contenção proporcional e compensa o espaço transparente interno de cada imagem. Arquivos com larguras diferentes usam caixas distintas para símbolos e marcas horizontais. O texto adjacente identifica o fabricante mesmo quando a arte original tem pouco contraste. O ícone de edifício indica fabricante desconhecido, opção neutra ou erro de carregamento.
+`VendorMark` exibe os 28 arquivos originais locais para 27 marcas, incluindo os pacotes adicionais de Gigamon e Arista Networks, sem conversão, filtros de cor ou opacidade. A interface usa contenção proporcional e compensa o espaço transparente interno de cada imagem. Arquivos com larguras diferentes usam caixas distintas para símbolos e marcas horizontais. O texto adjacente identifica o fabricante mesmo quando a arte original tem pouco contraste. O ícone de edifício indica fabricante desconhecido, opção neutra ou erro de carregamento.
 
 - Proofpoint usa `Proofpoint-black.png` no tema claro e `Proofpoint-white.png` no escuro, inclusive ao alternar com o menu.
 - Parallels mantém uma pequena base branca somente no escuro para o texto preto. As demais marcas têm fundo transparente nos dois temas. Manter inclusive as tonalidades escuras e amarelas dos originais.
 - Conferir [claro](docs/screenshots/vendors-light.png) e [escuro](docs/screenshots/vendors-dark.png). A biblioteca Figma inicial continua como referência e não inclui esta atualização do catálogo.
 
 O plano do Figma aceitou um modo por coleção. Foram criadas duas coleções de cores com nomes semânticos equivalentes. O protótipo tem variantes de botão, nível, navegação e campo. O arquivo apresenta uma seleção de componentes. O inventário completo de estados, vistas responsivas e documentação visual continua em aberto.
+
+## Vínculos de atendimento
+
+O painel distingue técnicos, fabricantes atendidos, vínculos e fabricantes sem técnico indicado. Os nomes levam ao perfil e as marcas ao catálogo. A matriz mantém cabeçalho e primeira coluna fixos durante a rolagem. O visto indica vínculo, o traço indica sua ausência. Cor de nível e alertas de conhecimento ficam reservados às competências avaliadas e às metas configuradas. Em telas estreitas as marcas na primeira coluna dão lugar aos nomes por extenso. Confira a [matriz](docs/screenshots/directory-matrix.png) e o [painel móvel](docs/screenshots/directory-mobile.png).
