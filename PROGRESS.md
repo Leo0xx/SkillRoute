@@ -1,6 +1,16 @@
 # SkillRoute • ponto de retomada
 
-Atualizado em 13 de dezembro de 2026. Versão 0.4.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+Atualizado em 13 de dezembro de 2026. Versão 0.5.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+
+## Entregue na versão 0.5.0
+
+- [Editor na célula](docs/screenshots/matrix-edit-1440.png) com F2, salvamento explícito, preservação de evidências e cancelamento por Esc. As setas pulam grupos e os saltos percorrem as linhas virtualizadas. A interface se adapta à [tela móvel](docs/screenshots/matrix-edit-390.png).
+- [Escolha do fabricante](docs/screenshots/assistant-choice.png) no assistente, verificação de requisitos desconhecidos, troca de fabricante com preservação de produto quando possível e recorte das lacunas por produto e atividade.
+- Consulta inversa de marcas por técnico no diretório com acesso ao perfil e ao catálogo. O servidor consulta os registros ativos na mesma transação de leitura. A linguagem continua baseada em regras e um nome ambíguo exige esclarecimento.
+
+### Validação local da versão 0.5.0
+
+Build otimizado, TypeScript, Prettier e 26 testes unitários passaram. A auditoria npm não reportou vulnerabilidades. Em Chromium, 19 casos gerais, nove de escrita isolada, cinco de leitura, sete de diretório fictício e 15 verificações com axe, incluindo o editor e as sugestões móveis. As oito consultas inversas privadas coincidem com o cadastro. O navegador confirmou os dois temas e o escopo sem chamadas externas. Nenhuma gravação foi feita na equipe real.
 
 ## Entregue na versão 0.4.0
 
@@ -74,9 +84,9 @@ Atualizado em 13 de dezembro de 2026. Versão 0.4.0. A referência de escopo é 
 ## Em andamento e pontos de atenção
 
 1. Antes de um piloto, priorizar políticas de acesso, segregação de manutenção, TLS, restrição de rede, retenção, restauração agendada e testes de carga. Qualquer processo que acesse o diretório pode ler nomes e vínculos ativos. Manter no loopback. Usar dados fictícios em qualquer teste compartilhado.
-2. Na busca, termos desconhecidos junto de um fabricante conhecido ainda podem gerar resultados amplos. O suporte a pares diferentes por produto é do interpretador local. Filtros de pessoa são seletores. Validar documentação e fluxo de Teams com UPN autorizado, provedor de IA real somente após aprovação.
+2. O vocabulário da busca é limitado e perguntas pouco usuais podem exigir reformulação. O suporte a pares diferentes por produto é do interpretador local. Filtros de pessoa são seletores. Validar documentação e fluxo de Teams com UPN autorizado, provedor de IA real somente após aprovação.
 3. O uso de cores originais reduz o contraste de algumas marcas. O nome textual segue visível. O Figma inicial ainda não espelha esta versão. Revisar acessibilidade com leitor de tela, formulários móveis e desempenho do mapa com muitas pessoas.
-4. Detalhar o grafo, ampliar relatórios e paginar a API principal. A lista de atividades já é paginada, mas em leitura ainda reconstrói a projeção ativa. O editor rápido fica acima da tabela. Edição diretamente dentro de cada célula continua pendente.
+4. Detalhar o grafo, ampliar relatórios e paginar a API principal. A lista de atividades já é paginada, mas em leitura ainda reconstrói a projeção ativa. Fazer testes adicionais com tecnologias assistivas e grandes matrizes.
 
 ## Ainda não iniciado
 
@@ -86,4 +96,4 @@ Migração de avaliações de matrizes legadas com mapeamento CSV/XLSX, anexos d
 
 1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório já carregado, usar `npm run cyber -- start` em 3200. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
 2. Confirmar o responsável pela Riverbed e quais produtos, módulos e atividades detalhar para os fabricantes ainda sem catálogo específico. Registrar níveis apenas com informação autorizada e metas após validação.
-3. Priorizar consultas ambíguas, edição diretamente na matriz e migração das avaliações. Manter os testes em bases fictícias e revisar a projeção de leitura em volume. Consulte [ROADMAP.md](ROADMAP.md).
+3. Avançar na migração das avaliações com prévia e histórico. Manter os testes em bases fictícias e revisar a projeção de leitura em volume. Consulte [ROADMAP.md](ROADMAP.md).

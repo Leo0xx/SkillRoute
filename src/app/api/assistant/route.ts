@@ -18,7 +18,13 @@ export async function POST(req: Request) {
     })
     .safeParse(await req.json().catch(() => null))
   if (!input.success) return fail('Pergunta ou contexto inválido.')
-  const m = scopeModel(project(serialize(await readCore(db))), input.data.scope ?? {})
+  let m
+  try {
+    const data = await db.$transaction((tx) => readCore(tx), { isolationLevel: 'RepeatableRead' })
+    m = scopeModel(project(serialize(data)), input.data.scope ?? {})
+  } catch {
+    return fail('O catálogo está indisponível. Tente novamente.', 503)
+  }
   if (!m.people.length)
     return ok({
       message:
@@ -28,7 +34,7 @@ export async function POST(req: Request) {
   if (
     m.directory ||
     m.assignments.length ||
-    /baixa cobertura|lacunas|sem cobertura|sem t[eé]cnic/i.test(question)
+    /baixa cobertura|lacunas|sem cobertura|sem t[eé]cnic|sem respons[aá]ve/i.test(question)
   )
     return ok(localAnswer(m, question, previous))
   try {

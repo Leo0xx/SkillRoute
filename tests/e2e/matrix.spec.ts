@@ -174,3 +174,54 @@ test('revisões anteriores são paginadas sem lacunas ou repetição', async ({
   await expect(dialog.locator('.line')).toHaveCount(20 + original.length)
   await expect(dialog.getByText('Ver revisões anteriores')).toHaveCount(0)
 })
+
+test('setas, saltos virtuais e edição na célula pelo teclado', async ({ page, request }) => {
+  test.setTimeout(65000)
+  const d: Data = await (await request.get('/api/data')).json()
+  test.skip(!d.write || !d.demo || d.directory)
+  await page.goto('/skills')
+  const first = page.locator('[data-cell]').first()
+  const focused = page.locator('[data-cell]:focus')
+  await first.focus()
+  const key = await first.getAttribute('data-cell')
+  const row = key!.split('-')[0]
+  await page.keyboard.press('ArrowRight')
+  await expect(focused).toHaveAttribute('data-cell', new RegExp('^' + row + '-'))
+  await expect(focused).not.toHaveAttribute('data-cell', key!)
+  await page.keyboard.press('ArrowDown')
+  await expect(focused).not.toHaveAttribute('data-cell', new RegExp('^' + row + '-'))
+  await page.keyboard.press('Control+End')
+  await expect(focused).toBeVisible()
+  const table = page.getByRole('table')
+  const lastIndex = await table.getAttribute('aria-rowcount')
+  await expect(page.locator('.matrixRow:has([data-cell]:focus)')).toHaveAttribute(
+    'aria-rowindex',
+    lastIndex!,
+  )
+  await expect(focused).toBeInViewport()
+  await page.keyboard.press('Control+Home')
+  await expect(focused).toHaveAttribute('data-cell', key!)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    if (width === 1440) await page.evaluate(() => window.scrollTo(0, 0))
+    await page.keyboard.press('F2')
+    const editor = page.getByRole('dialog')
+    await expect(editor).toBeVisible()
+    await expect(editor.getByLabel('Novo nível')).toBeFocused()
+    await editor.getByLabel('Novo nível').selectOption('2')
+    await expect(editor.getByLabel('Nova validação')).toHaveValue('pending')
+    await expect(editor).toBeInViewport({ ratio: 0.99 })
+    if (process.env.CAPTURE === 'true') {
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: 'docs/screenshots/matrix-edit-' + width + '.png' })
+    }
+    await page.keyboard.press('Escape')
+    await expect(editor).toHaveCount(0)
+    await expect(focused).toHaveAttribute('data-cell', key!)
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toContainText('Avaliação de competência')
+  await page.keyboard.press('Escape')
+  expect((await (await request.get('/api/data')).json()).assessments).toEqual(d.assessments)
+})

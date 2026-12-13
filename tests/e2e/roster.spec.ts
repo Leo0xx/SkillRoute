@@ -153,3 +153,17 @@ for (const [width, theme] of [
     expect(errors).toEqual([])
   })
 }
+
+test('consulta os fabricantes de um técnico pelo nome e abre seu perfil', async ({ page }) => {
+  await page.goto('/assistant')
+  const input = page.getByLabel('Demanda', { exact: true })
+  await input.fill('Quais fabricantes Bruno Lima atende?')
+  await input.press('Enter')
+  await expect(page.getByText('5 fabricantes vinculados.')).toBeVisible()
+  await expect(page.locator('.assistant .vendorLink')).toHaveCount(5)
+  await expect(
+    page.locator('.assistant .vendorLink').filter({ hasText: 'Arista Networks' }),
+  ).toBeVisible()
+  await page.locator('.assistant .person').click()
+  await expect(page.locator('main h1')).toContainText('Bruno Lima')
+})

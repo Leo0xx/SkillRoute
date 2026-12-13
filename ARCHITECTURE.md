@@ -38,3 +38,9 @@ POST /api/assignments recebe uma seleção individual ou um CSV de vínculos. O 
 GET /api/activity retorna até 20 itens e o cursor next. Passe esse valor em before para continuar. Os parâmetros person, entity e source filtram os eventos. Em leitura uma transação de leitura repetível delimita os recursos ativos, com custo de reconstruir a projeção. A página inicial usa apenas os eventos recentes. A consulta paginada não altera os eventos anteriores.
 
 O navegador gera XLSX sob demanda com write-excel-file/browser e os mesmos valores do CSV. Isso evita outro caminho de acesso ao banco. O custo de memória e o tamanho do arquivo dependem da seleção. A avaliação de carga em memória é reproduzível com npm run benchmark.
+
+## Pesquisa e navegação na versão 0.5
+
+O assistente consulta o núcleo em leitura repetível para obter um conjunto coerente antes de aplicar os filtros. A consulta inversa de vínculos ocorre no servidor local. As sugestões são perguntas textuais e passam pelo mesmo interpretador, descrito em AI_ARCHITECTURE.md.
+
+A tabela mantém a chave da célula por competência e pessoa. Nos saltos longos, a virtualização monta a faixa de destino antes de restaurar o foco. O editor Radix Popover ancora no botão existente, exige confirmação e usa o mesmo POST de avaliação e controle de concorrência do painel lateral.

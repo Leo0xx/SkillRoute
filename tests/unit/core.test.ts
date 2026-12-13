@@ -228,3 +228,62 @@ it('mantém o catálogo sem contar vínculos de inativos ou competências fora d
   expect(filtered.assessments).toEqual([])
   expect(localAnswer(filtered, 'Delinea está sem técnico?').message).toMatch(/fora do escopo/)
 })
+
+it('recusa termos extras, inclusive antes do fabricante, depois do produto e em lacunas', () => {
+  const d = { ...m, directory: true, assignments: [{ employeeId: 1, vendorId: 1 }] }
+  for (const q of [
+    'POC de Xpto da Delinea',
+    'Quem atende Delinea EPM Xpto?',
+    'Xpto está sem técnico?',
+    'Lacunas de Xpto da Delinea',
+    'Quem não conhece Delinea?',
+  ]) {
+    const answer = localAnswer(d, q)
+    expect(answer.contacts, q).toBeUndefined()
+    expect(answer.matches, q).toBeUndefined()
+    expect(answer.unassigned, q).toBeUndefined()
+    expect(answer.gaps, q).toBeUndefined()
+  }
+  expect(localAnswer(d, 'Quem atende Delinea hoje?').contacts?.[0].people).toEqual([1])
+  expect(localAnswer(d, 'Quem faz POC de Xpto da Delinea?').suggestions).toHaveLength(2)
+  expect(localAnswer(m, 'Lacunas de Delinea EPM').gaps).toEqual([])
+  expect(localAnswer(m, 'Lacunas de Secret Server').gaps).toEqual([2])
+})
+
+it('mantém o nível e só reaproveita o produto se existir no outro fabricante', () => {
+  const d = project({
+    ...m,
+    skills: m.rows,
+    catalog: [
+      ...m.catalog,
+      { ...m.catalog[0], id: 10, name: 'Outro' },
+      { ...m.catalog[2], parentId: 10, id: 11 },
+    ],
+  })
+  const answer = localAnswer(d, 'Especialista em POC de Secret Server')
+  expect(answer.matches).toBeUndefined()
+  expect(answer.suggestions).toHaveLength(2)
+  const first = localAnswer(d, answer.suggestions![0].question)
+  expect(first.context).toMatchObject({ nodes: [3], min: 4, types: [1] })
+  expect(localAnswer(d, 'E na Outro?', first.context).context).toMatchObject({
+    nodes: [11],
+    min: 4,
+    types: [1],
+  })
+  const c = interpret(d, 'POC de Delinea EPM').context!
+  expect(localAnswer(d, 'E na Outro?', c).context).toBeUndefined()
+  expect(localAnswer(d, 'E na Outro?', c).suggestions).toHaveLength(1)
+  expect(localAnswer(d, 'E uma POC Xpto?', c).context).toBeUndefined()
+})
+
+it('busca inversa só retorna vínculos de uma pessoa inequívoca nos filtros', () => {
+  const d = { ...m, directory: true, assignments: [{ employeeId: 1, vendorId: 1 }] }
+  expect(localAnswer(d, 'Quais fabricantes Pessoa atende?').message).toMatch(/nome completo/)
+  expect(localAnswer(d, 'Quais fabricantes Pessoa 1 atende?').portfolio).toEqual({
+    person: 1,
+    vendors: [1],
+  })
+  expect(localAnswer(d, 'Vínculos de Pessoa 2').portfolio?.vendors).toEqual([])
+  expect(localAnswer(d, 'O que Pessoa 3 atende?').portfolio).toBeUndefined()
+  expect(localAnswer(scopeModel(d, { team: 900 }), 'O que Pessoa 1 atende?').portfolio).toBeUndefined()
+})

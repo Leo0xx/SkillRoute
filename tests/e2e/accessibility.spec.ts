@@ -39,3 +39,27 @@ for (const [path, theme, width] of [
     },
   )
 }
+
+test('WCAG automático · editor junto à célula e sugestões do assistente', async ({ page, request }) => {
+  test.setTimeout(60000)
+  const d = await (await request.get('/api/data')).json()
+  expect(d.demo && d.write && !d.directory).toBe(true)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/skills')
+  await page.locator('[data-cell]').first().press('F2')
+  await page.getByLabel('Novo nível').waitFor()
+  const scan = async () => {
+    const report = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(report.violations.map((v) => ({ rule: v.id, example: v.nodes[0]?.target }))).toEqual([])
+  }
+  await scan()
+  await page.goto('/assistant')
+  await page.getByLabel('Demanda', { exact: true }).fill('POC de Identity Security')
+  await page.getByLabel('Demanda', { exact: true }).press('Enter')
+  await page.locator('.clarify button').first().waitFor()
+  await scan()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

@@ -31,3 +31,7 @@ O painel distingue técnicos, fabricantes atendidos, vínculos e fabricantes sem
 A página Vínculos separa a edição individual da importação. Na revisão, inclusão e remoção têm texto, símbolo e cor. O botão de gravação permanece indisponível até o aceite de remoções. Os indicadores de Certificações também funcionam como filtros. Em dispositivos móveis, os dados de cada registro passam a uma ficha vertical.
 
 A matriz virtualizada informa cabeçalhos, linhas, células e índices para tecnologias assistivas. Os ajustes de contraste foram limitados à interface, preservando as marcas. O menu de exportação agrupa os formatos. Confira a [revisão](docs/screenshots/assignments-review.png), as certificações [em tema escuro](docs/screenshots/credentials-dark.png) e [em tela estreita](docs/screenshots/credentials-mobile.png).
+
+## Interação com a tabela e o assistente
+
+O editor de avaliação fica ancorado à célula e muda de posição quando falta espaço. O foco entra no seletor de nível e volta para a célula ao cancelar. Há uma parada de Tab no conjunto de notas visíveis. As setas percorrem as notas pulando separadores de grupo. Veja a [edição em desktop](docs/screenshots/matrix-edit-1440.png) e a [edição móvel](docs/screenshots/matrix-edit-390.png). As [sugestões do assistente](docs/screenshots/assistant-choice.png) exibem o texto completo da nova pergunta e o logo original do fabricante.

@@ -62,7 +62,7 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
     } catch {
       if (!task.signal.aborted) notify('Consulta indisponível. Tente novamente.')
     } finally {
-      wait('')
+      if (abort.current === task) wait('')
     }
   }
   useEffect(() => {
@@ -106,13 +106,19 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
             <Sparkles />
           </span>
           <h1>Encontre a expertise certa.</h1>
-          <p>Descreva a demanda para consultar as competências validadas da equipe.</p>
+          <p>
+            {m.directory
+              ? 'Consulte os responsáveis por fabricante ou os vínculos de um técnico.'
+              : 'Descreva a demanda para consultar as competências validadas da equipe.'}
+          </p>
           <div className="examples">
             {(m.directory
               ? [
                   'Quem atende Gigamon?',
                   'Quem atende Arista Network?',
-                  'Quem atende SentinelOne e Picus?',
+                  m.people.length
+                    ? 'Quais fabricantes ' + m.people[0].name + ' atende?'
+                    : 'Quem atende SentinelOne e Picus?',
                   'Quais fabricantes estão sem técnico?',
                 ]
               : examples
@@ -143,6 +149,14 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
                       filters,
                       a.message,
                       a.describe,
+                      ...(a.portfolio
+                        ? [
+                            m.people.find((p) => p.id === a.portfolio!.person)?.name,
+                            ...a.portfolio.vendors.map((id) => m.vendors.find((v) => v.id === id)?.name),
+                          ]
+                        : []),
+                      ...(a.suggestions?.map((s) => s.question) ?? []),
+                      ...(a.gaps?.map((id) => m.rows.find((r) => r.id === id)?.label) ?? []),
                       ...(a.contacts?.map(
                         (c) =>
                           m.vendors.find((v) => v.id === c.vendor)?.name +
@@ -168,6 +182,54 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
               <Copy />
             </button>
           </div>
+          {!!a.suggestions?.length && (
+            <section className="clarify" aria-label="Consultas sugeridas">
+              {a.suggestions.map(({ vendor, question }, index) => {
+                const brand = m.vendors.find((v) => v.id === vendor)
+                return (
+                  <button
+                    className="panel"
+                    key={index}
+                    disabled={!!busy}
+                    onClick={() => submit(question)}
+                  >
+                    {brand && <VendorMark node={brand} />}
+                    <span>{question}</span>
+                    <ArrowUp />
+                  </button>
+                )
+              })}
+            </section>
+          )}
+          {a.portfolio &&
+            m.people
+              .filter((p) => p.id === a.portfolio!.person)
+              .map((p) => (
+                <section className="panel stack" key={p.id}>
+                  <PersonLink p={p} />
+                  <div className="flex wrap brandLinks">
+                    {a.portfolio!.vendors.map((id) => {
+                      const v = m.vendors.find((v) => v.id === id)
+                      return (
+                        v && (
+                          <button
+                            key={id}
+                            className="vendorLink"
+                            onClick={() => go('products', { id: String(id) })}
+                          >
+                            <VendorMark node={v} />
+                            {v.name}
+                          </button>
+                        )
+                      )
+                    })}
+                  </div>
+                  <small>
+                    Vínculos de atendimento por fabricante. Para conferir o nível por atividade, consulte
+                    o perfil.
+                  </small>
+                </section>
+              ))}
           {a.describe && (
             <>
               <p>{a.describe}</p>

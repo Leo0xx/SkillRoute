@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo, type KeyboardEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Minus, Plus, ArrowDownUp, ChevronDown, ChevronRight, Pencil } from 'lucide-react'
 import { useApp, Select, GradeBadge } from '@/components/shared'
@@ -11,16 +11,22 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
   const group = params.group || 'vendor'
   const [collapsed, collapse] = useState<Set<number>>(new Set())
   const [quick, toggleQuick] = useState(false)
-  const [selected, choose] = useState<{ person: Person; row: Row } | null>(null)
+  const [selected, choose] = useState<{ person: Person; row: Row; anchor: HTMLButtonElement } | null>(
+    null,
+  )
+  const [cursor, move] = useState('')
+  const pendingFocus = useRef('')
   const edit =
-    quick &&
     data.write &&
     selected &&
     people.some((p) => p.id === selected.person.id) &&
     rows.some((r) => r.id === selected.row.id)
       ? selected
       : null
-  const all = new Set(m.assessments.map((a) => a.employeeId + '-' + a.competencyId))
+  const all = useMemo(
+    () => new Map(m.assessments.map((a) => [a.employeeId + '-' + a.competencyId, a])),
+    [m.assessments],
+  )
   const ref = useRef<HTMLDivElement>(null)
   const [dense, compact] = useState(false),
     [sort, order] = useState(false),
@@ -50,6 +56,81 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
   useEffect(() => {
     virt.measure()
   }, [height, virt])
+  const visible = virt.getVirtualItems()
+  const visibleRows = visible.map((v) => items[v.index]).filter((r): r is Row => !('node' in r))
+  const active =
+    visibleRows.some((r) => r.id === Number(cursor.split('-')[0])) &&
+    people.some((p) => p.id === Number(cursor.split('-')[1]))
+      ? cursor
+      : visibleRows[0]?.id + '-' + people[0]?.id
+
+  function focusCell(key: string) {
+    const el = ref.current?.querySelector<HTMLButtonElement>('[data-cell="' + key + '"]')
+    if (!el) return
+    pendingFocus.current = ''
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  // Long jumps can target an unmounted virtual row. Focus it once the range is rendered.
+  useEffect(() => {
+    if (pendingFocus.current) focusCell(pendingFocus.current)
+  }, [visible])
+  function navigate(
+    e: KeyboardEvent<HTMLButtonElement>,
+    rowIndex: number,
+    col: number,
+    row: Row,
+    person: Person,
+  ) {
+    if (e.key === 'F2' && data.write) {
+      e.preventDefault()
+      choose({ row, person, anchor: e.currentTarget })
+      return
+    }
+    if (e.altKey || e.shiftKey) return
+    let target = rowIndex,
+      step = 0
+    switch (e.key) {
+      case 'ArrowLeft':
+        col--
+        break
+      case 'ArrowRight':
+        col++
+        break
+      case 'ArrowUp':
+        step = -1
+        target--
+        break
+      case 'ArrowDown':
+        step = 1
+        target++
+        break
+      case 'Home':
+        col = 0
+        if (e.ctrlKey || e.metaKey) {
+          target = 0
+          step = 1
+        }
+        break
+      case 'End':
+        col = people.length - 1
+        if (e.ctrlKey || e.metaKey) {
+          target = items.length - 1
+          step = -1
+        }
+        break
+      default:
+        return
+    }
+    e.preventDefault()
+    while (step && items[target] && 'node' in items[target]) target += step
+    const next = items[target]
+    if (!next || 'node' in next || !people[col]) return
+    const key = next.id + '-' + people[col].id
+    pendingFocus.current = key
+    if (visibleRows.some((r) => r.id === next.id)) focusCell(key)
+    else virt.scrollToIndex(target, { align: 'center' })
+  }
   return (
     <>
       <div className="flex between wrap">
@@ -91,21 +172,19 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
           </button>
         )}
       </div>
-      {quick &&
-        data.write &&
-        (edit ? (
-          <GradeEditor
-            key={edit.row.id + '-' + edit.person.id}
-            p={edit.person}
-            row={edit.row}
-            grade={m.assessments.find(
-              (a) => a.employeeId === edit.person.id && a.competencyId === edit.row.id,
-            )}
-            close={() => choose(null)}
-          />
-        ) : (
-          <small>Selecione uma célula para editar o nível e o status aqui.</small>
-        ))}
+      {quick && data.write && (
+        <small>Selecione uma célula para editar. Use as setas para navegar e Esc para cancelar.</small>
+      )}
+      {edit && (
+        <GradeEditor
+          key={edit.row.id + '-' + edit.person.id}
+          p={edit.person}
+          row={edit.row}
+          anchor={edit.anchor}
+          grade={all.get(edit.person.id + '-' + edit.row.id)}
+          close={() => choose(null)}
+        />
+      )}
       <div className="flex between wrap">
         <div className="levelLegend">
           {levels.map((v, i) => (
@@ -158,7 +237,7 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
             ))}
           </div>
           <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
-            {virt.getVirtualItems().map((v) => {
+            {visible.map((v) => {
               const r = items[v.index]
               if ('node' in r) {
                 const id = r.node.id,
@@ -191,6 +270,7 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                   </div>
                 )
               }
+              const grades = new Map(r.grades.map((a) => [a.employeeId, a]))
               return (
                 <div
                   aria-rowindex={v.index + 2}
@@ -214,8 +294,9 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                       )}
                     </button>
                   </div>
-                  {people.map((p) => {
-                    const a = r.grades.find((a) => a.employeeId === p.id)
+                  {people.map((p, col) => {
+                    const key = r.id + '-' + p.id
+                    const a = grades.get(p.id)
                     const filtered = !a && all.has(p.id + '-' + r.id)
                     const tip =
                       p.name +
@@ -231,6 +312,12 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                       <div role="cell" key={p.id} style={{ width: size }}>
                         <button
                           title={tip}
+                          data-cell={key}
+                          tabIndex={active === key ? 0 : -1}
+                          onFocus={() => move(key)}
+                          aria-keyshortcuts={data.write ? 'F2' : undefined}
+                          aria-haspopup="dialog"
+                          onKeyDown={(e) => navigate(e, v.index, col, r, p)}
                           aria-label={
                             (a
                               ? String(a.level) + (eligible(a, 0) ? '' : '•')
@@ -241,9 +328,9 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                             tip
                           }
                           className={edit?.person.id === p.id && edit.row.id === r.id ? 'editing' : ''}
-                          onClick={() =>
+                          onClick={(e) =>
                             quick && data.write
-                              ? choose({ person: p, row: r })
+                              ? choose({ person: p, row: r, anchor: e.currentTarget })
                               : open({ kind: 'grade', person: p, row: r })
                           }
                         >
@@ -265,7 +352,7 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
       </div>
       <small>
         • Avaliação sem validação vigente. ··· Fora dos filtros. Selecione uma célula para ver detalhes e
-        histórico.
+        histórico. Use as setas para navegar.{data.write && ' F2 abre o editor na célula.'}
       </small>
     </>
   )

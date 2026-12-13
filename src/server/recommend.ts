@@ -1,3 +1,11 @@
+import {
+  normalize,
+  remainingTerms,
+  choices,
+  productsFor,
+  type Suggestion,
+  type Clarification,
+} from './clarify'
 import type { Model, Row } from '../domain/project'
 import { eligible, norm } from '../domain/metrics'
 import { inNode } from '../domain/search'
@@ -21,17 +29,13 @@ export const contextSchema = querySchema
 export type Context = z.infer<typeof contextSchema>
 const phrases: Record<string, string[]> = {
   'Apresentação técnica': ['apresentar', 'apresentacao'],
-  'Prova de conceito': ['poc'],
+  'Prova de conceito': ['poc', 'prova conceito'],
   Demonstração: ['demo', 'demonstrar'],
   Implementação: ['implementar', 'implantar', 'implantacao'],
   'Análise de termo de referência': ['termo de referencia'],
-  Integrações: ['integrar'],
+  Integrações: ['integrar', 'integração'],
   'Suporte técnico': ['suporte'],
 }
-const normalize = (s: string) =>
-  norm(s)
-    .replace(/[^a-z0-9/]+/g, ' ')
-    .trim()
 function clause(m: Model, input: string, vendorHint?: number) {
   const q = ' ' + normalize(input) + ' '
   const has = (s: string) => !!normalize(s) && q.includes(' ' + normalize(s) + ' ')
@@ -59,35 +63,35 @@ function clause(m: Model, input: string, vendorHint?: number) {
         ),
     )
   }
-  if (nodes.some((n) => nodes.some((v) => norm(v.name) === norm(n.name) && n.id !== v.id)))
-    return { error: 'Há produtos com o mesmo nome. Informe também o fabricante.' }
-  if (vendors.length && !items.length) {
-    const names = vendors
-      .flatMap((v) => [v.name, ...v.aliases])
-      .map(normalize)
-      .sort((a, b) => b.length - a.length)
-    const terms = m.types
-      .flatMap((t) => [t.name, ...(phrases[t.name] || [])])
-      .map(normalize)
-      .sort((a, b) => b.length - a.length)
-    let rest = q
-    for (const term of terms) rest = rest.replaceAll(' ' + term + ' ', ' ')
-    for (const name of names) rest = rest.replaceAll(' ' + name + ' ', ' # ')
-    if (
-      /# (?!da |de |do |na |no |para |com |em |e |ou |por |que |sem |me |esta |estao |continua |ficou |agora |tambem |hoje |pode |tem |possui |temos |especialistas? |nivel |tecnicos? )\w+|\b(?:produto|projeto|modulo|solucao) (?!da |de |do )\w+ (?:da |de |do )?#/.test(
-        rest,
-      )
-    ) {
-      return { error: 'Confirme o produto do fabricante no catálogo antes de procurar um técnico.' }
-    }
-  }
   const types = m.types.filter(
     (t) =>
       has(t.name) ||
       (!(t.name === 'Apresentação técnica' && has('Apresentação comercial')) &&
         phrases[t.name]?.some(has)),
   )
-  return { nodes: nodes.map((n) => n.id), types: types.map((t) => t.id) }
+  const typeIds = types.map((t) => t.id)
+  const duplicate = nodes.find((n) => nodes.some((v) => norm(v.name) === norm(n.name) && v.id !== n.id))
+  if (duplicate)
+    return {
+      error: 'Há produtos com o mesmo nome. Escolha o fabricante para continuar.',
+      suggestions: choices(
+        m,
+        nodes.filter((n) => norm(n.name) === norm(duplicate.name)),
+        typeIds,
+        input,
+      ),
+    }
+  if (
+    remainingTerms(m, input, candidates, phrases).length &&
+    (nodes.length || /sem tecnic|sem responsave|baixa cobertura|sem cobertura|lacunas/.test(q))
+  ) {
+    const root = nodes.length ? m.path(nodes[0].id)[0] : undefined
+    return {
+      error: 'Não reconheci todos os termos. Confira o produto e a atividade no catálogo.',
+      suggestions: root && root.kind === 'vendor' ? productsFor(m, root, typeIds, input) : undefined,
+    }
+  }
+  return { nodes: nodes.map((n) => n.id), types: typeIds }
 }
 const unique = (values: number[]) => [...new Set(values)]
 export const missingSubject =
@@ -96,10 +100,14 @@ export function interpret(
   m: Model,
   question: string,
   prev?: Context,
-): { context?: Context; error?: string } {
+): { context: Context; error?: never; suggestions?: never } | (Clarification & { context?: never }) {
   const q = normalize(question)
   const follow = /^(e |para |tambem |agora |quem |qual |uma |fazer |poc\b|demo\b)/.test(q)
-  const min = /\bespecialistas?\b|\bnivel 4\b/.test(q) ? 4 : 3
+  const min = /\bespecialistas?\b|\bnivel 4\b/.test(q)
+    ? 4
+    : prev && /^e /.test(q) && !/nivel 3|autonom/.test(q)
+      ? prev.min
+      : 3
   const parts = question.split(/\s+e\s+|[,;+]/i).filter((s) => s.trim())
   if (parts.length > 1) {
     const clauses = []
@@ -135,9 +143,40 @@ export function interpret(
     }
   }
   const result = clause(m, question)
-  if (!result.nodes) return { error: result.error }
+  if (!result.nodes) return { error: result.error!, suggestions: result.suggestions }
   const { nodes, types } = result
-  if (!nodes.length && prev && follow && types.length && !/\b(de|em|para)\s+\S+/.test(q)) {
+  const continuation = prev && /^e /.test(q)
+  if (continuation && nodes.length === 1 && prev.nodes.length === 1 && !types.length) {
+    const destination = m.path(nodes[0])
+    const origin = m.path(prev.nodes[0])
+    if (
+      destination.length === 1 &&
+      destination[0]?.kind === 'vendor' &&
+      destination[0].inScope &&
+      origin.length > 1 &&
+      destination[0].id !== origin[0].id
+    ) {
+      const item = origin.at(-1)!
+      const matches = m.catalog.filter(
+        (n) =>
+          n.kind === item.kind && norm(n.name) === norm(item.name) && m.path(n.id)[0].id === nodes[0],
+      )
+      if (matches.length !== 1)
+        return {
+          error: 'Não encontrei o mesmo item nesse fabricante. Escolha outro produto para continuar.',
+          suggestions: productsFor(m, destination[0], prev.types, q, min),
+        }
+      nodes[0] = matches[0].id
+    }
+  }
+  if (
+    !nodes.length &&
+    prev &&
+    follow &&
+    types.length &&
+    !remainingTerms(m, question, [], phrases).length &&
+    !/\b(de|em|para)\s+\S+/.test(q)
+  ) {
     nodes.push(...prev.nodes)
   }
   if (!nodes.length) return { error: missingSubject }
@@ -222,4 +261,6 @@ export type Answer = Partial<ReturnType<typeof recommend>> & {
   gaps?: number[]
   contacts?: { vendor: number; people: number[] }[]
   unassigned?: number[]
+  suggestions?: Suggestion[]
+  portfolio?: { person: number; vendors: number[] }
 }

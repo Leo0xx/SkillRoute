@@ -1,6 +1,6 @@
 # SkillRoute
 
-Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.4.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
+Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.5.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
 
 ![Visão geral do SkillRoute](docs/screenshots/overview-1920.png)
 
@@ -23,7 +23,7 @@ Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Use exatamente a origem d
 
 Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de `npm run db:setup` em Linux. Ele usa a mesma revisão do engine Prisma via WebAssembly. Nesse ambiente, para gerar o cliente durante o build sem tentar baixar o mecanismo nativo, use `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npm run build`. Não use esse ajuste com migrate deploy nativo.
 
-## Atualizar uma demonstração das versões 0.1 a 0.3
+## Atualizar uma demonstração das versões 0.1 a 0.4
 
 Faça backup conforme [DEPLOYMENT.md](DEPLOYMENT.md). Pare o servidor web, mantenha o banco ativo e use a mesma base local de demonstração. Confira APP_MODE=development e DEMO_DATA=true.
 
@@ -79,8 +79,9 @@ Experimente “Quem atende Arista Network?” ou “Quem faz POC de Gigamon?”.
 4. Na visão geral, pergunte “Quem pode apresentar SentinelOne AI Security?” e depois “E quem poderia fazer uma POC?”. Teste “Implementação de Delinea EPM” para o caso sem cobertura.
 5. Em Cadastros, crie fabricantes, produtos, módulos, atividades e colaboradores. Cadastre a competência vinculando item e tipo. Registre a avaliação na matriz. Use Ctrl + K ou Cmd + K para navegar.
 6. Em Produtos, abra um fabricante sem produtos e use Cadastrar primeiro produto. Para escolher ou remover um logo, edite o fabricante em Cadastros.
-7. Em Skills Matrix, escolha as pessoas em Colunas, mude o agrupamento, abra o [mapa por fabricante](docs/screenshots/map-vendors.png) e clique nas células. Em Tabela, Edição rápida troca o nível ou a validação sem reescrever as evidências.
+7. Em Skills Matrix, escolha as pessoas em Colunas, mude o agrupamento, abra o [mapa por fabricante](docs/screenshots/map-vendors.png) e clique nas células. Em Tabela, ative Edição rápida e selecione a célula, ou pressione F2. Edite o nível e a validação na [janela da célula](docs/screenshots/matrix-edit-1440.png). Esc cancela. Use as setas para navegar, Home e End para os extremos da linha e Ctrl ou Cmd com essas teclas para os extremos da tabela. Enter no modo de consulta abre o histórico.
 8. No assistente, experimente “POC de SentinelOne AI Security e demonstração de AI SIEM”. Em Filtros da consulta, selecione equipe ou certificação vigente e envie uma nova pergunta.
+9. Pergunte “Quem faz POC de Identity Security?” e [escolha o fabricante](docs/screenshots/assistant-choice.png). Experimente “E na Delinea?” depois de escolher SentinelOne. No laboratório do diretório, consulte “Quais fabricantes Bruno Lima atende?” para ver o perfil e as marcas.
 
 ## Gestão na demonstração
 

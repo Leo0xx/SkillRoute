@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
 import { Columns3, Check, X } from 'lucide-react'
 import { Empty, Modal, SearchBox, Avatar, useApp, Select } from '@/components/shared'
 import { contains } from '@/domain/search'
@@ -84,10 +85,12 @@ export function GradeEditor({
   row,
   p,
   grade,
+  anchor,
   close,
 }: {
   row: Row
   p: Person
+  anchor: HTMLButtonElement
   grade?: Grade
   close: () => void
 }) {
@@ -97,66 +100,108 @@ export function GradeEditor({
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   return (
-    <form
-      className="gradeEditor"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && !busy) close()
-      }}
-      onSubmit={async (e) => {
-        e.preventDefault()
-        if (busy || level === '') return
-        wait(true)
-        try {
-          await save({
-            entity: 'assessment',
-            employeeId: p.id,
-            competencyId: row.id,
-            previous: grade?.updatedAt ?? null,
-            level: Number(level),
-            status,
-          })
-          close()
-        } catch (e) {
-          fail((e as Error).message)
-          wait(false)
-        }
+    <Popover.Root
+      modal
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) close()
       }}
     >
-      <div className="flex wrap">
-        <Avatar p={p} />
-        <div className="gradeTarget">
-          <b>{p.name}</b>
-          <small>{row.label}</small>
-        </div>
-        <Select
-          label="Novo nível"
-          items={levels.map((name, i) => [i, i + ' · ' + name])}
-          value={level}
-          onChange={(v) => {
-            setLevel(v)
-            if (v !== String(grade?.level)) setStatus('pending')
+      <Popover.Anchor virtualRef={{ current: anchor }} />
+      <Popover.Portal>
+        <Popover.Content
+          className="gradeEditor"
+          collisionPadding={12}
+          sideOffset={7}
+          sticky="always"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault()
+            anchor.focus({ preventScroll: true })
           }}
-        />
-        <Select
-          label="Nova validação"
-          items={Object.entries(statuses)}
-          all={false}
-          value={status}
-          onChange={setStatus}
-        />
-        <button
-          className="btn primary"
-          disabled={busy || !level || (level === String(grade?.level) && status === grade?.status)}
         >
-          <Check />
-          Salvar
-        </button>
-        <button type="button" className="icon" title="Cancelar edição" disabled={busy} onClick={close}>
-          <X />
-        </button>
-      </div>
-      <small>Alterar o nível solicita nova validação. Observações e evidências são preservadas.</small>
-      {error && <p role="alert">{error}</p>}
-    </form>
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (busy || level === '') return
+              wait(true)
+              try {
+                await save({
+                  entity: 'assessment',
+                  employeeId: p.id,
+                  competencyId: row.id,
+                  previous: grade?.updatedAt ?? null,
+                  level: Number(level),
+                  status,
+                })
+                close()
+              } catch (e) {
+                fail((e as Error).message)
+                wait(false)
+              }
+            }}
+          >
+            <div className="flex wrap">
+              <Avatar p={p} />
+              <div className="gradeTarget">
+                <Popover.Title asChild>
+                  <b>{p.name}</b>
+                </Popover.Title>
+                <Popover.Description asChild>
+                  <small>{row.label}</small>
+                </Popover.Description>
+              </div>
+            </div>
+            <div className="gradeFields">
+              <label>
+                Nível
+                <Select
+                  label="Novo nível"
+                  items={levels.map((name, i) => [i, i + ' · ' + name])}
+                  value={level}
+                  onChange={(v) => {
+                    setLevel(v)
+                    if (v !== String(grade?.level)) setStatus('pending')
+                  }}
+                />
+              </label>
+              <label>
+                Validação
+                <Select
+                  label="Nova validação"
+                  items={Object.entries(statuses)}
+                  all={false}
+                  value={status}
+                  onChange={setStatus}
+                />
+              </label>
+            </div>
+            <small>
+              Ao mudar o nível, revise a validação. As evidências e observações serão mantidas.
+            </small>
+            {error && <p role="alert">{error}</p>}
+            <div className="flex between">
+              <button
+                type="button"
+                className="btn"
+                title="Cancelar edição"
+                disabled={busy}
+                onClick={close}
+              >
+                <X /> Cancelar
+              </button>
+              <button
+                className="btn primary"
+                disabled={busy || !level || (level === String(grade?.level) && status === grade?.status)}
+              >
+                <Check />
+                Salvar
+              </button>
+            </div>
+          </form>
+          <Popover.Arrow width={16} height={8} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }

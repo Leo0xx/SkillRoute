@@ -28,3 +28,7 @@ A demonstração tem edição individual e coletiva de vínculos com revisão de
 1. Refinar consultas ambíguas e a experiência de edição da matriz. Validar cenários de navegação por teclado.
 2. Ampliar a migração de matrizes para CSV e XLSX, com mapeamento, prévia e confirmação por avaliação. O importador atual é restrito a vínculos.
 3. Validar o catálogo e as metas com a equipe. Preparar paginação, revisão por leitor de tela, testes de carga ponta a ponta e operação interna. Manter relatórios avançados e trilhas no backlog.
+
+## Ponto da versão 0.5.0
+
+A edição junto à célula, navegação por teclado, sugestões por fabricante e consulta inversa de atendimento já funcionam localmente. O próximo fluxo de governança é trazer avaliações existentes de planilhas com identificação explícita, conflito e histórico. Continuam em aberto o catálogo validado, acessibilidade manual, volume em PostgreSQL e preparação para a rede interna.
