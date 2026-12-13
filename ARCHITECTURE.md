@@ -29,4 +29,12 @@ Os parâmetros `columns`, `group` e `axis` descrevem a seleção e as vistas da 
 
 O banco local de demonstração, o laboratório e o diretório autorizado usam o mesmo schema em bases separadas. O comando em scripts/cyber.mjs seleciona o destino local e o modo de execução. A carga via prisma/roster.ts reaproveita prisma/taxonomy.ts e o manifesto de marcas. O cadastro de pessoas não cria contas.
 
-A projeção em src/domain/project.ts exclui do cálculo os descendentes de raízes fora do escopo e os vínculos de pessoas inativas. O catálogo permanece completo. Com vínculos ativos, o painel, o grafo, a matriz, a cobertura e as lacunas abrem na visão de atendimento. A tabela de competências continua disponível. O assistente separa contatos por fabricante dos resultados avaliados. Sem vínculos ativos, as visões tradicionais de competências são o padrão. Uma configuração explícita do tipo de diretório será necessária para utilizar essa visão com zero vínculos.
+A projeção em src/domain/project.ts exclui do cálculo os descendentes de raízes fora do escopo e os vínculos de pessoas inativas. O catálogo permanece completo. Desde a versão 0.4, scripts/cyber.mjs define DIRECTORY_MODE=true. Esse sinal, independente da quantidade de vínculos, abre o painel, o grafo, a matriz, a cobertura e as lacunas na visão de atendimento. A demonstração mantém o foco em competências mesmo após a primeira atribuição. O assistente separa contatos por fabricante dos resultados avaliados.
+
+## Gestão e histórico na versão 0.4
+
+POST /api/assignments recebe uma seleção individual ou um CSV de vínculos. O servidor indexa nomes e aliases, calcula a diferença sobre o estado ativo e devolve um resumo SHA-256 do plano, catálogo e tipo de entrada. Na confirmação repete o cálculo em transação serializável. Diferenças devolvem HTTP 409. Remoções exigem aceite explícito. O cliente recarrega a projeção após o commit.
+
+GET /api/activity retorna até 20 itens e o cursor next. Passe esse valor em before para continuar. Os parâmetros person, entity e source filtram os eventos. Em leitura uma transação de leitura repetível delimita os recursos ativos, com custo de reconstruir a projeção. A página inicial usa apenas os eventos recentes. A consulta paginada não altera os eventos anteriores.
+
+O navegador gera XLSX sob demanda com write-excel-file/browser e os mesmos valores do CSV. Isso evita outro caminho de acesso ao banco. O custo de memória e o tamanho do arquivo dependem da seleção. A avaliação de carga em memória é reproduzível com npm run benchmark.

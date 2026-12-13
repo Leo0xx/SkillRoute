@@ -62,6 +62,7 @@ export function project(data: Input) {
     }
   })
   return {
+    directory: data.directory,
     assignments,
     departments,
     people,

@@ -30,6 +30,7 @@ export type Workspace = {
   go: (page: string, params?: Params, replace?: boolean) => void
   open: (p: Popup | null) => void
   notify: (s: string) => void
+  refresh: () => Promise<void>
   save: (values: unknown) => Promise<void>
   ask: (q: string) => void
 }

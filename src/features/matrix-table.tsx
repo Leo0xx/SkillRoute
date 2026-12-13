@@ -136,24 +136,25 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
         aria-rowcount={items.length + 1}
       >
         <div style={{ minWidth: 'max-content' }}>
-          <div className="matrixRow fixed" role="row">
-            <button className="first" role="columnheader" onClick={() => order(!sort)}>
-              Competência <ArrowDownUp />
-            </button>
-            {people.map((p) => (
-              <button
-                role="columnheader"
-                style={{ width: size }}
-                key={p.id}
-                onClick={() =>
-                  go('people', {
-                    id: String(p.id),
-                    ...(rows.length === 1 ? { skill: String(rows[0].id) } : {}),
-                  })
-                }
-              >
-                {p.name}
+          <div className="matrixRow fixed" role="row" aria-rowindex={1}>
+            <div className="first" role="columnheader" aria-sort={sort ? 'ascending' : 'none'}>
+              <button onClick={() => order(!sort)}>
+                Competência <ArrowDownUp />
               </button>
+            </div>
+            {people.map((p) => (
+              <div role="columnheader" style={{ width: size }} key={p.id}>
+                <button
+                  onClick={() =>
+                    go('people', {
+                      id: String(p.id),
+                      ...(rows.length === 1 ? { skill: String(rows[0].id) } : {}),
+                    })
+                  }
+                >
+                  {p.name}
+                </button>
+              </div>
             ))}
           </div>
           <div style={{ height: virt.getTotalSize(), position: 'relative' }}>
@@ -165,52 +166,54 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                 return (
                   <div
                     key={'g' + id}
+                    aria-rowindex={v.index + 2}
                     className="matrixGroup"
                     role="row"
                     style={{ position: 'absolute', top: v.start, height }}
                   >
-                    <button
-                      aria-expanded={!closed}
-                      onClick={() => {
-                        const next = new Set(collapsed)
-                        if (closed) next.delete(id)
-                        else next.add(id)
-                        collapse(next)
-                      }}
-                    >
-                      {closed ? <ChevronRight /> : <ChevronDown />}
-                      <VendorMark node={r.rows[0].root} />
-                      {group === 'product' && r.node.parentId ? r.rows[0].root.name + ' · ' : ''}
-                      {r.node.name}
-                      <small>{r.rows.length}</small>
-                    </button>
+                    <div role="cell" aria-colspan={people.length + 1}>
+                      <button
+                        aria-expanded={!closed}
+                        onClick={() => {
+                          const next = new Set(collapsed)
+                          if (closed) next.delete(id)
+                          else next.add(id)
+                          collapse(next)
+                        }}
+                      >
+                        {closed ? <ChevronRight /> : <ChevronDown />}
+                        <VendorMark node={r.rows[0].root} />
+                        {group === 'product' && r.node.parentId ? r.rows[0].root.name + ' · ' : ''}
+                        {r.node.name}
+                        <small>{r.rows.length}</small>
+                      </button>
+                    </div>
                   </div>
                 )
               }
               return (
                 <div
+                  aria-rowindex={v.index + 2}
                   className="matrixRow"
                   key={r.id}
                   role="row"
                   style={{ position: 'absolute', top: v.start, height }}
                 >
-                  <button
-                    className="first"
-                    title={r.label}
-                    onClick={() => open({ kind: 'details', row: r })}
-                  >
-                    {dense ? (
-                      r.item.name + ' · ' + r.type.name
-                    ) : (
-                      <span>
-                        {r.item.name}
-                        <small>
-                          {group === 'none' ? r.root.name + ' · ' : ''}
-                          {r.type.name}
-                        </small>
-                      </span>
-                    )}
-                  </button>
+                  <div role="rowheader" className="first">
+                    <button title={r.label} onClick={() => open({ kind: 'details', row: r })}>
+                      {dense ? (
+                        r.item.name + ' · ' + r.type.name
+                      ) : (
+                        <span>
+                          {r.item.name}
+                          <small>
+                            {group === 'none' ? r.root.name + ' · ' : ''}
+                            {r.type.name}
+                          </small>
+                        </span>
+                      )}
+                    </button>
+                  </div>
                   {people.map((p) => {
                     const a = r.grades.find((a) => a.employeeId === p.id)
                     const filtered = !a && all.has(p.id + '-' + r.id)
@@ -225,25 +228,33 @@ export function Table({ rows, people }: { rows: Row[]; people: Person[] }) {
                           ? 'Fora dos filtros'
                           : 'Não avaliado')
                     return (
-                      <button
-                        title={tip}
-                        aria-label={tip}
-                        key={p.id}
-                        style={{ width: size }}
-                        className={edit?.person.id === p.id && edit.row.id === r.id ? 'editing' : ''}
-                        onClick={() =>
-                          quick && data.write
-                            ? choose({ person: p, row: r })
-                            : open({ kind: 'grade', person: p, row: r })
-                        }
-                      >
-                        {filtered ? (
-                          <span aria-label="Fora dos filtros">···</span>
-                        ) : (
-                          <GradeBadge a={a} />
-                        )}
-                        {a && !eligible(a, 0) && <sup>•</sup>}
-                      </button>
+                      <div role="cell" key={p.id} style={{ width: size }}>
+                        <button
+                          title={tip}
+                          aria-label={
+                            (a
+                              ? String(a.level) + (eligible(a, 0) ? '' : '•')
+                              : filtered
+                                ? '···'
+                                : '—') +
+                            ' · ' +
+                            tip
+                          }
+                          className={edit?.person.id === p.id && edit.row.id === r.id ? 'editing' : ''}
+                          onClick={() =>
+                            quick && data.write
+                              ? choose({ person: p, row: r })
+                              : open({ kind: 'grade', person: p, row: r })
+                          }
+                        >
+                          {filtered ? (
+                            <span aria-label="Fora dos filtros">···</span>
+                          ) : (
+                            <GradeBadge a={a} />
+                          )}
+                          {a && !eligible(a, 0) && <sup>•</sup>}
+                        </button>
+                      </div>
                     )
                   })}
                 </div>

@@ -1,17 +1,18 @@
+import { Export } from '@/components/export'
+import { canAssign } from '@/domain/assignments'
 import { useState } from 'react'
 import {
   ArrowUpRight,
   ArrowRight,
   Check,
   ChevronRight,
-  Download,
   Grid2x2,
   Link2,
   Package,
   UserRoundSearch,
   Users,
 } from 'lucide-react'
-import { useApp, Avatar, SearchBox, Empty, download } from '@/components/shared'
+import { useApp, Avatar, SearchBox, Empty } from '@/components/shared'
 import { VendorMark } from '@/components/vendor-mark'
 import { peopleFor, vendorsFor } from '@/domain/roster'
 import { contains } from '@/domain/search'
@@ -50,7 +51,7 @@ function PersonTag({ p }: { p: Person }) {
 }
 function directoryRows(m: ReturnType<typeof useApp>['m']) {
   return m.vendors
-    .filter((v) => v.inScope)
+    .filter(canAssign)
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     .map((v) => ({ v, people: peopleFor(m, v.id) }))
 }
@@ -188,22 +189,17 @@ export function RosterView() {
             Cibersegurança · {rows.length} de {all.length} fabricantes no escopo
           </p>
         </div>
-        <button
-          className="btn primary"
+        <Export
+          name="vinculos"
           disabled={!rows.length}
-          onClick={() =>
-            download('vinculos', [
-              ['Fabricante', ...people.map((p) => p.name)],
-              ...rows.map((r) => [
-                r.v.name,
-                ...people.map((p) => (r.people.includes(p) ? 'Vinculado' : '')),
-              ]),
-            ])
-          }
-        >
-          <Download />
-          Exportar CSV
-        </button>
+          rows={() => [
+            ['Fabricante', ...people.map((p) => p.name)],
+            ...rows.map((r) => [
+              r.v.name,
+              ...people.map((p) => (r.people.includes(p) ? 'Vinculado' : '')),
+            ]),
+          ]}
+        />
       </div>
       <section className="panel stack">
         <div className="flex wrap between">

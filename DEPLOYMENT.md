@@ -57,8 +57,12 @@ docker compose exec -T db psql -U skillroute -d skillroute_restore -c 'SELECT co
 - Se não houver dados após a preparação, conferir DEMO_DATA, APP_MODE e se a base já continha registros.
 - Antes de um piloto, direcionar DNS privado ao reverse proxy aprovado, com TLS corporativo, limites de requisição e regras de acesso de rede. Remover publicação da porta do banco, separar credenciais de migração, revisar cabeçalhos e encaminhar somente a aplicação. Não confiar em cabeçalhos de proxy de origem não autorizada. Validar restauração e o checklist de SECURITY.md. Essas etapas de infraestrutura não foram executadas em rede corporativa.
 
-## Instâncias nativas da versão 0.3
+## Instâncias locais a partir da versão 0.3
 
 O diretório local usa a base skillroute_cyber na porta HTTP 3200. O laboratório usa skillroute_lab e 3210. O procedimento de criação e atualização está no [README](README.md). Os dois processos precisam do build de produção. Pare as instâncias antes de substituir o build. O perfil web do Compose continua destinado à demonstração em leitura. O comando cyber utiliza o Node no host e PostgreSQL local.
 
 Faça backup de cada base separadamente, com o nome correto no comando pg_dump. O exemplo de backup acima cobre apenas a demonstração. Para o diretório, guardar o CSV autorizado permite reconstruir a lista inicial em caso de perda do ambiente. O arquivo inicial não recupera IDs e histórico de alterações. Não excluir o volume compartilhado para reiniciar um ambiente de testes.
+
+## Atualização para a versão 0.4
+
+Após o backup, pare as instâncias da aplicação, mantenha o banco ativo e atualize as dependências pelo lockfile. Aplique as quatro migrações na demonstração e gere o build seguindo o README. Para cada diretório já instalado, execute `npm run cyber -- migrate`, com `ROSTER_LAB=true` apenas para o laboratório. A prévia agora exige banco migrado. A atualização não requer reimportação nem seed do diretório. Inicie cada instância em sua porta e verifique a projeção de leitura antes de usar. A imagem web antiga exige novo build.

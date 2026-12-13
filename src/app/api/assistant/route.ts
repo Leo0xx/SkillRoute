@@ -25,7 +25,11 @@ export async function POST(req: Request) {
         'Nenhuma pessoa ativa corresponde aos filtros. Verifique a equipe e a validade da certificação.',
     })
   const { question, previous } = input.data
-  if (m.assignments.length || /baixa cobertura|lacunas|sem cobertura/i.test(question))
+  if (
+    m.directory ||
+    m.assignments.length ||
+    /baixa cobertura|lacunas|sem cobertura|sem t[eé]cnic/i.test(question)
+  )
     return ok(localAnswer(m, question, previous))
   try {
     const config = providerConfig()

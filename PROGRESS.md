@@ -1,6 +1,20 @@
 # SkillRoute • ponto de retomada
 
-Atualizado em 13 de dezembro de 2026. Versão 0.3.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+Atualizado em 13 de dezembro de 2026. Versão 0.4.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+
+## Entregue na versão 0.4.0
+
+- [Gestão de vínculos](docs/screenshots/assignments.png) na demonstração. Edição por pessoa e CSV de cadastros existentes com modelo, [revisão](docs/screenshots/assignments-review.png), confirmação de remoções, detecção de concorrência, histórico e transação. Os seis fabricantes de infraestrutura ficam fora da seleção. Atribuições não geram notas.
+- A CLI do diretório compara a entrada com a base e informa diferenças. Continua aditiva. A escolha do painel de atendimento agora independe da existência do primeiro vínculo.
+- [Certificações](docs/screenshots/credentials.png) com validação, vigência pelo calendário de Brasília, filtros, indicadores, edição protegida por versão e arquivamento. Evidência textual. As buscas só aceitam certificações vigentes e validadas. [Modo escuro](docs/screenshots/credentials-dark.png) e [móvel](docs/screenshots/credentials-mobile.png).
+- [Atividades](docs/screenshots/activity.png) paginadas com filtros, histórico do perfil, exportação CSV e XLSX de matrizes, certificações, cobertura e lacunas. As telas de leitura ocultam os campos internos das credenciais e o e-mail. O diretório privado não expõe UPN.
+- Melhorias de contraste, semântica da matriz e indexação para filtros e prévias. O código da versão anterior foi recuperado após a interrupção e o build e os testes foram repetidos.
+
+## Validação local da versão 0.4.0
+
+- Nova base descartável com quatro migrações e seed, build otimizado, TypeScript estrito, Prettier, 23 testes unitários e auditoria npm sem vulnerabilidades reportadas. Em PostgreSQL foram exercitados conflitos, atualização, remoção, validação e consulta de histórico. O banco privado foi apenas consultado na retomada. Os 29 vínculos conferem com o CSV. Testado em duas paletas, sem solicitações externas pela página e com recusa de edição por HTTP.
+- Chromium em cinco execuções por modo. 17 cenários gerais, nove de escrita em base descartável, cinco de leitura e seis do laboratório fictício. 14 verificações automáticas com axe em páginas selecionadas. Os testes não substituem revisão manual com leitor de tela. Conferência das duas planilhas geradas com leitor independente, incluindo cabeçalhos congelados, recorte e ausência de fórmulas.
+- Medianas locais de cinco execuções após aquecimento em memória. Prévia de 1.000 pessoas e 3.000 vínculos em 4,1 ms, projeção de 50.000 avaliações em 7,9 ms e filtro em 5,5 ms. Os tempos variam com o ambiente. Banco, rede, navegador e concorrência não fazem parte dessa medição.
 
 ## Entregue na versão 0.3.0
 
@@ -23,15 +37,15 @@ Atualizado em 13 de dezembro de 2026. Versão 0.3.0. A referência de escopo é 
 
 | Área | Estado desta entrega |
 | --- | --- |
-| Fundação | Next.js App Router, TypeScript strict, PostgreSQL 17, Prisma 7, três migrations, seed sem sobrescrita e restrições de integridade |
+| Fundação | Next.js App Router, TypeScript strict, PostgreSQL 17, Prisma 7, quatro migrations, seed sem sobrescrita e restrições de integridade |
 | Visual | Marca, Inter local, temas claro, escuro e sistema, navegação recolhível, paleta Ctrl/Cmd + K, busca, estados de carregamento e erro, diálogos e drawer |
 | Administração | Cadastro, edição e inativação de departamentos, equipes, pessoas, catálogo hierárquico, tipos, competências, metas e credenciais |
-| Matriz | Tabela virtualizada, árvore expansível, mapa de calor, busca, filtros combináveis, URL compartilhável, preferências locais, CSV, edição pelo drawer e histórico de avaliações |
+| Matriz | Tabela virtualizada, árvore expansível, mapa de calor, busca, filtros combináveis, URL compartilhável, preferências locais, CSV e Excel, edição pelo drawer e histórico de avaliações |
 | Diretório e produtos | Cards e listas, perfil, comparação de duas a quatro pessoas, consulta por fabricante, produto, módulo, alias e competência |
 | Contato | Rascunho contextual, cópia de UPN e texto, URL do Teams validada pelo código, bloqueio de demonstração |
 | Busca | Consulta determinística de competências elegíveis, contexto curto, correspondências parciais e ausência de cobertura. Contrato de function calling para provedor opcional |
 | Análises | Painel, barras, distribuição, metas, evolução, lacunas e candidatos assistidos. Grafo por produto e atividade com zoom, seleção e minimapa |
-| Governança | Revisões, atividades, credenciais, exportação CSV e bloqueio de gravação no servidor em leitura |
+| Governança | Revisões, atividades, credenciais, gestão de vínculos, exportação CSV e Excel e bloqueio de gravação no servidor em leitura |
 
 ## Decisões e limitações
 
@@ -46,7 +60,7 @@ Atualizado em 13 de dezembro de 2026. Versão 0.3.0. A referência de escopo é 
 - Não houve envio de mensagens nem conexão com provedor de IA ou tenant real. A consulta à documentação da Microsoft não pôde ser concluída aqui. Ver INTEGRATIONS.md e AI_ARCHITECTURE.md.
 - O escopo é incremental. Os requisitos das fases 0 a 5 ainda não estão integralmente cobertos, em especial acessibilidade auditada, performance em volume e governança.
 
-## Validação local
+## Validação local da versão 0.3.0
 
 - Comparação dos oito cadastros e de todos os vínculos com o arquivo local. Reaplicação sem novas pessoas ou vínculos. Conferência direta no navegador dos dois temas, perfil, logo, 29 células marcadas e única pendência. Nenhuma requisição externa da página durante a conferência. Sem captura da base privada.
 - Em transação descartada no laboratório, o PostgreSQL rejeitou vínculos duplicados, marca fora de escopo e produto em lugar de fabricante. Conferência byte a byte dos dois novos PNGs com os ZIPs.
@@ -59,17 +73,17 @@ Atualizado em 13 de dezembro de 2026. Versão 0.3.0. A referência de escopo é 
 
 ## Em andamento e pontos de atenção
 
-1. Antes de um piloto, priorizar políticas de acesso, segregação de manutenção, TLS, restrição de rede, retenção, restauração agendada e testes de carga. O diretório continua expondo contatos dos ativos na rede onde for executado. Manter no loopback. Usar dados fictícios em qualquer teste compartilhado.
+1. Antes de um piloto, priorizar políticas de acesso, segregação de manutenção, TLS, restrição de rede, retenção, restauração agendada e testes de carga. Qualquer processo que acesse o diretório pode ler nomes e vínculos ativos. Manter no loopback. Usar dados fictícios em qualquer teste compartilhado.
 2. Na busca, termos desconhecidos junto de um fabricante conhecido ainda podem gerar resultados amplos. O suporte a pares diferentes por produto é do interpretador local. Filtros de pessoa são seletores. Validar documentação e fluxo de Teams com UPN autorizado, provedor de IA real somente após aprovação.
 3. O uso de cores originais reduz o contraste de algumas marcas. O nome textual segue visível. O Figma inicial ainda não espelha esta versão. Revisar acessibilidade com leitor de tela, formulários móveis e desempenho do mapa com muitas pessoas.
-4. Completar o ciclo de vida das credenciais, detalhamento do grafo, relatórios, histórico individual e paginação principal da API. O editor rápido fica acima da tabela. Edição diretamente dentro de cada célula continua pendente.
+4. Detalhar o grafo, ampliar relatórios e paginar a API principal. A lista de atividades já é paginada, mas em leitura ainda reconstrói a projeção ativa. O editor rápido fica acima da tabela. Edição diretamente dentro de cada célula continua pendente.
 
 ## Ainda não iniciado
 
-Importação guiada de CSV/XLSX pela interface, exportação XLSX e PDF, trilhas de aprendizagem, streaming e feedback de conversa, homologação corporativa. Autenticação, Active Directory e RBAC individual ficam para uma decisão futura.
+Migração de avaliações de matrizes legadas com mapeamento CSV/XLSX, anexos de credenciais, exportação PDF, trilhas de aprendizagem, streaming e feedback de conversa, homologação corporativa. Autenticação, Active Directory e RBAC individual ficam para uma decisão futura.
 
 ## Retomada
 
 1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório já carregado, usar `npm run cyber -- start` em 3200. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
 2. Confirmar o responsável pela Riverbed e quais produtos, módulos e atividades detalhar para os fabricantes ainda sem catálogo específico. Registrar níveis apenas com informação autorizada e metas após validação.
-3. Evoluir a prévia para mostrar diferenças com o banco, tratar conflitos e planejar remoções auditáveis antes da edição de vínculos. Priorizar minimização dos dados, testes de acessibilidade e volume. Consulte [ROADMAP.md](ROADMAP.md).
+3. Priorizar consultas ambíguas, edição diretamente na matriz e migração das avaliações. Manter os testes em bases fictícias e revisar a projeção de leitura em volume. Consulte [ROADMAP.md](ROADMAP.md).

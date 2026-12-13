@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { useApp, Select, Modal, SearchBox, Empty } from '@/components/shared'
 import { contains } from '@/domain/search'
-import { date } from '@/domain/metrics'
 const labels: Record<string, string> = {
   employee: 'Colaborador',
   team: 'Equipe',
@@ -92,7 +91,7 @@ export function Admin() {
   )
 }
 export function EditModal({ entity, id, parentId }: { entity: string; id?: number; parentId?: number }) {
-  const { data, save } = useApp()
+  const { data, m, save } = useApp()
   const records = useRecords()
   const item =
     entity === 'catalog'
@@ -165,7 +164,12 @@ export function EditModal({ entity, id, parentId }: { entity: string; id?: numbe
             body.parentId = Number(fd.get('parentId') || values.parentId) || null
           }
           if (entity === 'skill') body.required = fd.has('required')
-          if (entity === 'credential' && !body.expiresAt) body.expiresAt = null
+          if (entity === 'credential') {
+            for (const field of ['expiresAt', 'identifier', 'verificationUrl', 'evidence'])
+              body[field] = body[field] || null
+            body.validated = fd.has('validated')
+            body.previous = values.updatedAt || null
+          }
           for (const k of [
             'teamId',
             'typeId',
@@ -256,15 +260,38 @@ export function EditModal({ entity, id, parentId }: { entity: string; id?: numbe
         )}
         {entity === 'credential' && (
           <>
-            {relation('employeeId', 'Colaborador', data.people)}
-            {relation('catalogId', 'Item do catálogo', records.catalog)}
-            {input('issuedAt', 'Emissão', 'date')}
-            {input('expiresAt', 'Validade', 'date', true)}
+            {relation('employeeId', 'Colaborador', id ? data.people : m.people, !!id)}
+            {relation(
+              'catalogId',
+              'Fabricante, produto ou módulo',
+              records.catalog.filter(
+                (v) =>
+                  id ||
+                  m.catalog.some(
+                    (n) => n.id === v.id && m.path(n.id)[0].kind === 'vendor' && m.path(n.id)[0].inScope,
+                  ),
+              ),
+              !!id,
+            )}
+            <div className="certDates">
+              {input('issuedAt', 'Emissão', 'date')}
+              {input('expiresAt', 'Validade', 'date', true)}
+            </div>
+            {input('identifier', 'Identificador da credencial (opcional)', 'text', true)}
+            {input('verificationUrl', 'URL de validação HTTPS (opcional)', 'url', true)}
+            <label>
+              Evidência (opcional)
+              <textarea name="evidence" maxLength={600} rows={2} defaultValue={values.evidence || ''} />
+            </label>
+            <label className="flex">
+              <input name="validated" type="checkbox" defaultChecked={values.validated === 'true'} />
+              Credencial validada
+            </label>
           </>
         )}
         <label className="flex">
           <input name="active" type="checkbox" defaultChecked={item?.active ?? true} />
-          Ativo
+          {entity === 'credential' ? 'Ativa no cadastro · Desmarque para arquivar' : 'Ativo'}
         </label>
         {error && <p role="alert">{error}</p>}
         <button className="btn primary" disabled={busy}>
@@ -272,38 +299,5 @@ export function EditModal({ entity, id, parentId }: { entity: string; id?: numbe
         </button>
       </form>
     </Modal>
-  )
-}
-export function Log() {
-  const { data, m, open } = useApp()
-  return (
-    <div className="stack">
-      <h1>Atividades</h1>
-      <p>Últimas operações · Horário de Brasília</p>
-      <div className="panel">
-        {data.events.map((e) => {
-          const a = e.entity === 'assessment' ? m.assessments.find((a) => a.id === e.entityId) : null
-          const p = m.people.find((p) => p.id === a?.employeeId),
-            r = m.rows.find((r) => r.id === a?.competencyId)
-          return (
-            <div key={e.id} className="line">
-              <b>{e.action}</b>
-              {r && p && (
-                <div>
-                  <button className="link" onClick={() => open({ kind: 'grade', row: r, person: p })}>
-                    {p.name} · {r.label}
-                  </button>
-                </div>
-              )}
-              <small>
-                {e.source} · {date(e.date)}{' '}
-                {new Date(e.date).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })}
-              </small>
-            </div>
-          )
-        })}
-        {!data.events.length && <Empty />}
-      </div>
-    </div>
   )
 }

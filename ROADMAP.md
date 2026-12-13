@@ -20,3 +20,11 @@ O atendimento por fabricante está disponível em consulta local, com importaç�
 1. Confirmar a atribuição pendente e detalhar o catálogo de cibersegurança. Definir identificadores estáveis antes de ampliar a importação para pessoas homônimas ou renomeadas.
 2. Implementar conciliação com a base, prévia de alterações e revisão de remoções com histórico. Ampliar a cobertura dos testes de consultas ambíguas, acessibilidade e carga.
 3. Completar credenciais, histórico, relatórios e trilhas. Preservar o isolamento da manutenção e revisar proteção de dados antes de um piloto interno.
+
+## Ponto da versão 0.4.0
+
+A demonstração tem edição individual e coletiva de vínculos com revisão de remoções. O diretório privado continua aditivo pela CLI. Certificações, histórico por pessoa, exportação XLSX e verificações automatizadas de acessibilidade já têm fluxos executáveis. O teste de volume atual mede algoritmos em memória.
+
+1. Refinar consultas ambíguas e a experiência de edição da matriz. Validar cenários de navegação por teclado.
+2. Ampliar a migração de matrizes para CSV e XLSX, com mapeamento, prévia e confirmação por avaliação. O importador atual é restrito a vínculos.
+3. Validar o catálogo e as metas com a equipe. Preparar paginação, revisão por leitor de tela, testes de carga ponta a ponta e operação interna. Manter relatórios avançados e trilhas no backlog.

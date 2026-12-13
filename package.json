@@ -1,6 +1,6 @@
 {
   "name": "skillroute",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,10 @@
     "db:setup": "prisma generate && prisma migrate deploy && prisma db seed",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
+    "benchmark": "tsx scripts/benchmark.ts",
     "typecheck": "tsc --noEmit",
     "db:setup:wasm": "PRISMA_SCHEMA_ENGINE_BINARY=/bin/false prisma generate && node prisma/deploy-wasm.mjs && tsx prisma/seed.ts",
-    "format": "prettier --write src tests prisma/*.ts prisma/deploy-wasm.mjs scripts/*.mjs *.ts *.json",
+    "format": "prettier --write src tests prisma/*.ts prisma/deploy-wasm.mjs scripts/*.mjs scripts/*.ts *.ts *.json",
     "db:vendors": "tsx prisma/extend-demo.ts",
     "cyber": "node scripts/cyber.mjs"
   },
@@ -30,9 +31,11 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "write-excel-file": "4.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@prisma/driver-adapter-utils": "7.10.1",
     "@prisma/schema-engine-wasm": "8.1.0-1.d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",

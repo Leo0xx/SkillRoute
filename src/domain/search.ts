@@ -1,3 +1,4 @@
+import { currentCredential } from './credentials'
 import { norm, eligible } from './metrics'
 import type { Model, Row, Person } from './project'
 export type Filters = Partial<
@@ -37,7 +38,8 @@ export function filterModel(m: Model, f: Filters) {
       match(f.team, p.teamId) &&
       match(f.person, p.id) &&
       match(f.department, m.teams.find((t) => t.id === p.teamId)?.departmentId) &&
-      (!f.cert || m.credentials.some((c) => c.employeeId === p.id && c.name === f.cert)),
+      (!f.cert ||
+        m.credentials.some((c) => c.employeeId === p.id && c.name === f.cert && currentCredential(c))),
   )
   const personIds = new Set(people.map((p) => p.id))
   const restricted = f.min || f.status || f.updated
@@ -66,12 +68,10 @@ export function filterModel(m: Model, f: Filters) {
         (!restricted || r.grades.length) &&
         (!f.gap || (r.required && r.count < r.target && (f.gap !== 'critical' || r.count <= 1))),
     )
-  return {
-    rows,
-    people: restricted
-      ? people.filter((p) => rows.some((r) => r.grades.some((a) => a.employeeId === p.id)))
-      : people,
-  }
+  if (!restricted) return { rows, people }
+  const matching = new Set<number>()
+  for (const row of rows) for (const grade of row.grades) matching.add(grade.employeeId)
+  return { rows, people: people.filter((p) => matching.has(p.id)) }
 }
 export function titleFor(p: Person, m: Model) {
   return m.teams.find((t) => t.id === p.teamId)?.name

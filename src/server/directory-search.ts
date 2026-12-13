@@ -1,3 +1,4 @@
+import { canAssign } from '../domain/assignments'
 import { norm } from '../domain/metrics'
 import type { Model } from '../domain/project'
 import { peopleFor } from '../domain/roster'
@@ -12,9 +13,9 @@ export function localAnswer(m: Model, question: string, previous?: Context): Ans
     if (selected?.nodes.some((id) => !m.path(id)[0].inScope))
       return { message: 'Infraestrutura está fora do escopo atual de atendimento e dos alertas.' }
     const roots = selected?.nodes.map((id) => m.path(id)[0].id)
-    const tracked = m.vendors.filter((v) => v.inScope && (!roots || roots.includes(v.id)))
+    const tracked = m.vendors.filter((v) => canAssign(v) && (!roots || roots.includes(v.id)))
     const required = m.rows.filter((r) => r.required && (!roots || roots.includes(r.root.id)))
-    if (m.assignments.length && (!required.length || /sem tecnic|sem responsavel/.test(q))) {
+    if ((m.directory && !required.length) || /sem tecnic|sem responsavel/.test(q)) {
       const unassigned = tracked.filter((v) => !peopleFor(m, v.id).length).map((v) => v.id)
       return {
         message: unassigned.length
@@ -49,9 +50,10 @@ export function localAnswer(m: Model, question: string, previous?: Context): Ans
         'Infraestrutura está fora do escopo atual de atendimento e dos alertas. Consulte o catálogo para ver os produtos.',
     }
   const answer = recommend(m, c)
-  if (!m.assignments.length) return answer
+  if (!m.directory && !m.assignments.length) return answer
   const contacts = roots.map((v) => ({ vendor: v.id, people: peopleFor(m, v.id).map((p) => p.id) }))
   const activity = !!c.types.length || c.min === 4 || c.nodes.some((id) => m.path(id).length > 1)
+  if (!m.directory && !/atende|atendimento|vinculad|responsavel/.test(q)) return { ...answer, contacts }
   if (activity)
     return {
       ...answer,

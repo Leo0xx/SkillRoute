@@ -29,6 +29,7 @@ import {
   Command,
   Menu as Bars,
   ArrowUpRight,
+  Link2,
   SlidersHorizontal,
 } from 'lucide-react'
 import {
@@ -48,8 +49,10 @@ import { contains } from '@/domain/search'
 import { Dashboard } from '@/features/dashboard'
 import { Matrix, GradeModal } from '@/features/matrix'
 import { People, Products, Credentials } from '@/features/directory'
-import { Admin, EditModal, Log } from '@/features/admin'
+import { Log } from '@/features/activity'
+import { Admin, EditModal } from '@/features/admin'
 import { Assistant } from '@/features/assistant'
+const Assignments = dynamic(() => import('@/features/assignments'))
 const Graph = dynamic(() => import('@/features/graph'), {
   ssr: false,
   loading: () => <div className="skeleton" />,
@@ -83,6 +86,7 @@ const navigation = [
     'Gestão',
     [
       ['admin', 'Cadastros', SlidersHorizontal],
+      ['assignments', 'Vínculos', Link2],
       ['activity', 'Atividades', History],
     ],
   ],
@@ -158,7 +162,9 @@ function Palette() {
   }
   add('Ações', 'Encontrar especialista', () => go('assistant'))
   add('Ações', 'Alterar tema', () => open({ kind: 'settings' }))
-  pages.filter(([k]) => data.write || k !== 'admin').forEach(([k, n]) => add('Páginas', n, () => go(k)))
+  pages
+    .filter(([k]) => data.write || (k !== 'admin' && k !== 'assignments'))
+    .forEach(([k, n]) => add('Páginas', n, () => go(k)))
   m.people.forEach((p) =>
     add(
       'Pessoas',
@@ -332,6 +338,7 @@ export default function App() {
         open,
         notify,
         save,
+        refresh,
         ask: (q) => {
           send(q)
           go('assistant')
@@ -352,7 +359,7 @@ export default function App() {
               <section key={group}>
                 <div className="category">{group}</div>
                 {items.map(([k, n, Icon]) =>
-                  k === 'admin' && !data.write ? null : (
+                  (k === 'admin' || k === 'assignments') && !data.write ? null : (
                     <button
                       key={k}
                       title={n}
@@ -362,7 +369,6 @@ export default function App() {
                     >
                       <Icon />
                       <span>{n}</span>
-                      {k === 'assistant' && <i className="aiTag">IA</i>}
                     </button>
                   ),
                 )}
@@ -425,6 +431,8 @@ export default function App() {
               <Credentials />
             ) : page === 'admin' && data.write ? (
               <Admin />
+            ) : page === 'assignments' && data.write ? (
+              <Assignments key={params.id} />
             ) : page === 'activity' ? (
               <Log />
             ) : page === 'assistant' ? (

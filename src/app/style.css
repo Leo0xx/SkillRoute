@@ -5,16 +5,16 @@
   --surface: #fff;
   --ink: #191b2b;
   --text: #414658;
-  --muted: #686f84;
-  --faint: #81869a;
+  --muted: #5f657a;
+  --faint: #686e83;
   --line: #e5e6ee;
   --soft: #f3f4f9;
   --accent: #5b52ed;
   --primary: #5b52ed;
   --wash: #eeedff;
-  --green: #107957;
-  --amber: #a7580a;
-  --red: #c5384e;
+  --green: #0e704e;
+  --amber: #964b05;
+  --red: #b82a42;
   --l0: #c0c6d5;
   --l1: #ffb44d;
   --l2: #458df9;
@@ -257,17 +257,6 @@ nav button[aria-current] {
 nav button[aria-current] svg {
   color: inherit;
   stroke-width: 2.1;
-}
-.aiTag {
-  margin-left: auto;
-  font-size: 10px;
-  font-weight: 680;
-  color: var(--accent);
-  font-style: normal;
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--wash);
 }
 footer {
   padding: 11px 0 18px;
@@ -1128,11 +1117,11 @@ summary:hover,
   background: #dcf3fa;
 }
 .av2 {
-  color: #128165;
+  color: #0e7359;
   background: #d3f6ec;
 }
 .av3 {
-  color: #a15b2d;
+  color: #934d24;
   background: #ffe7d6;
 }
 .av4 {
@@ -1361,7 +1350,7 @@ summary {
   .slim aside {
     padding: 0 10px;
   }
-  .slim :is(.brand span, nav span, .category, .aiTag, footer small, footer span) {
+  .slim :is(.brand span, nav span, .category, footer small, footer span) {
     display: none;
   }
   .slim aside button {
@@ -2156,4 +2145,294 @@ main > .heading {
   .kpi .track {
     display: none;
   }
+}
+
+/* Gestão de vínculos */
+.linksEditor .tabs button,
+.diff .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.linksEditor .tabs svg,
+.diff svg {
+  width: 15px;
+  height: 15px;
+}
+.linkPanels {
+  display: grid;
+  grid-template-columns: minmax(255px, 29%) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.pickList,
+.reviewList {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pickList {
+  max-height: clamp(345px, 49dvh, 590px);
+}
+.pickList .result {
+  font-weight: 560;
+}
+.pickList .result[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.pickList small {
+  font-size: 11px;
+  font-weight: 460;
+  display: block;
+}
+.linkCount {
+  font-size: 12px;
+  border-radius: 8px;
+  min-width: 24px;
+  text-align: center;
+  padding: 3px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.pickVendors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(194px, 100%), 1fr));
+  gap: 10px;
+}
+.pickVendors label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 11px;
+  min-height: 60px;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pickVendors label:hover,
+.pickVendors .checked {
+  border-color: var(--accent);
+}
+.pickVendors .checked {
+  background: var(--wash);
+}
+.pickVendors input {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.pickVendors .vendorMark {
+  --mark-size: 24px;
+}
+.linksEditor input:is([type='checkbox'], [type='radio']) {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+}
+.linksEditor .importBox {
+  border: 1px dashed var(--accent);
+  border-radius: 14px;
+  padding: 30px 15px;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  background: var(--bg);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.importBox > svg {
+  height: 38px;
+  width: 38px;
+  color: var(--accent);
+}
+.importBox label {
+  position: relative;
+  overflow: hidden;
+}
+.importBox label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.importBox input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.importMode {
+  gap: 9px;
+}
+.importMode label {
+  cursor: pointer;
+}
+.reviewList {
+  max-height: 53dvh;
+}
+.diff {
+  margin-top: 10px;
+}
+.diff small {
+  width: 85px;
+}
+.linksEditor .editActions {
+  position: sticky;
+  bottom: 10px;
+  z-index: 1;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 12px 18px;
+  border-radius: 14px;
+  box-shadow: 0 3px 16px #1518370c;
+}
+@media (max-width: 900px) {
+  .linkPanels {
+    grid-template-columns: 1fr;
+  }
+  .pickList {
+    max-height: 190px;
+  }
+}
+.exportGroup {
+  display: inline-flex;
+  align-items: stretch;
+}
+.exportGroup .btn:first-child {
+  border-radius: 9px 0 0 9px;
+}
+.exportGroup .btn:last-child {
+  padding: 6px 7px;
+  border-radius: 0 9px 9px 0;
+  border-left-color: #ffffff50;
+}
+.certs .kpi[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.certDates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 12px;
+}
+.certs th,
+.certs td {
+  min-width: 100px;
+  padding: 14px 10px;
+}
+.certs .certBrand {
+  min-width: 205px;
+  overflow-wrap: anywhere;
+}
+.certBrand .vendorMark {
+  --mark-size: 27px;
+}
+.certBrand small {
+  display: block;
+  margin-top: 3px;
+}
+.certs .person {
+  min-width: 170px;
+}
+.certs .pill {
+  white-space: nowrap;
+}
+.certs th:last-child,
+.certs td:last-child {
+  min-width: 48px;
+}
+@media (max-width: 700px) {
+  .certs .kpi .flex {
+    flex-wrap: wrap;
+  }
+  .certs .heading > .flex {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 700px) {
+  .certs table,
+  .certs tbody,
+  .certs td {
+    display: block;
+  }
+  .certs thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .certs tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 8px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .certs tr td {
+    border: none;
+    padding: 0;
+    min-width: 0;
+    grid-column: 1/-1;
+  }
+  .certs .certBrand {
+    min-width: 0;
+  }
+  .certs td[data-field] {
+    display: flex;
+    justify-content: space-between;
+  }
+  .certs td[data-field]::before {
+    content: attr(data-field);
+    color: var(--muted);
+  }
+  .certs tr .certState {
+    grid-column: 1;
+    align-self: center;
+  }
+  .certs tr .certEdit {
+    grid-column: 2;
+  }
+  .linksEditor .editActions small {
+    display: none;
+  }
+  .linksEditor .editActions .btn {
+    width: 100%;
+  }
+}
+
+.matrixRow > div {
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+.matrixRow > div > button {
+  width: 100%;
+  height: 100%;
+}
+.matrixRow .first {
+  padding-left: 0;
+}
+.matrixRow .first button {
+  padding-left: 14px;
+  text-align: left;
+}
+.matrixGroup [role='cell'] {
+  height: 100%;
+}
+.matrixRow button:focus-visible,
+.matrixGroup button:focus-visible {
+  outline-offset: -3px;
+}
+.activityItem {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.activityItem strong {
+  font-weight: 580;
+}
+.activityItem .link {
+  width: fit-content;
+  max-width: 100%;
+  text-align: left;
 }

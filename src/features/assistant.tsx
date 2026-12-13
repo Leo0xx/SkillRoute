@@ -108,7 +108,7 @@ export function Assistant({ initial, clear }: { initial: string; clear: () => vo
           <h1>Encontre a expertise certa.</h1>
           <p>Descreva a demanda para consultar as competências validadas da equipe.</p>
           <div className="examples">
-            {(m.assignments.length
+            {(m.directory
               ? [
                   'Quem atende Gigamon?',
                   'Quem atende Arista Network?',

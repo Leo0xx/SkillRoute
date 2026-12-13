@@ -25,6 +25,7 @@ const proc = spawn(process.execPath, commands[action], {
     ...process.env,
     DATABASE_URL: url.toString(),
     APP_MODE: 'read-only',
+    DIRECTORY_MODE: 'true',
     DEMO_DATA: String(lab),
     AI_ENABLED: 'false',
     TEAMS_ENABLED: 'false',

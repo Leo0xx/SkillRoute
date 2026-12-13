@@ -10,7 +10,7 @@ export default function Graph() {
   const [node, set] = useState(''),
     [skill, choose] = useState(''),
     [selected, select] = useState('')
-  const directory = !!m.assignments.length
+  const directory = m.directory
   const scope = directory
     ? m.vendors.filter((v) => v.inScope).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     : m.catalog.filter((n) => m.rows.some((r) => r.catalogId === n.id))
@@ -134,10 +134,10 @@ export default function Graph() {
           <Contact p={p} row={r} />
         </div>
       )}
-      {r || directory ? (
+      {n && (r || directory) ? (
         <div className="graph panel">
           <ReactFlow
-            key={directory ? n.id : r.id}
+            key={directory ? n.id : r?.id}
             nodes={nodes}
             edges={edges}
             fitView

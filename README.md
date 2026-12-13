@@ -1,6 +1,6 @@
 # SkillRoute
 
-Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.3.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
+Aplicação interna em português para encontrar pessoas com competências técnicas validadas, comparar requisitos e preparar uma conversa no Microsoft Teams. Versão 0.4.0 com diretório de atendimento por fabricante, demonstração independente e sem autenticação ou RBAC individual.
 
 ![Visão geral do SkillRoute](docs/screenshots/overview-1920.png)
 
@@ -23,7 +23,7 @@ Acesse [http://127.0.0.1:3000](http://127.0.0.1:3000). Use exatamente a origem d
 
 Caso a rede bloqueie binaries.prisma.sh, use `npm run db:setup:wasm` no lugar de `npm run db:setup` em Linux. Ele usa a mesma revisão do engine Prisma via WebAssembly. Nesse ambiente, para gerar o cliente durante o build sem tentar baixar o mecanismo nativo, use `PRISMA_SCHEMA_ENGINE_BINARY=/bin/false npm run build`. Não use esse ajuste com migrate deploy nativo.
 
-## Atualizar uma demonstração das versões 0.1 ou 0.2
+## Atualizar uma demonstração das versões 0.1 a 0.3
 
 Faça backup conforme [DEPLOYMENT.md](DEPLOYMENT.md). Pare o servidor web, mantenha o banco ativo e use a mesma base local de demonstração. Confira APP_MODE=development e DEMO_DATA=true.
 
@@ -56,7 +56,7 @@ npm run cyber -- start
 
 **Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador e não exponha a porta. Quem tem acesso local pode consultar e exportar o diretório.
 
-**Adicionar vínculos** — A prévia confere o arquivo e mostra os totais de entrada. Apenas apply confere os registros existentes e efetua a transação. Reaplicar o mesmo arquivo preserva os vínculos existentes. Omitir uma linha não remove a atribuição. A identificação usa o nome completo, sem distinguir maiúsculas. Verifique homônimos e alterações de grafia antes de aplicar. Remoções e renomeações ainda exigem revisão manual.
+**Adicionar vínculos** — A prévia consulta a base já migrada. Mostra pessoas novas (added), vínculos novos (links), já existentes no arquivo e na base (unchanged) e omitidos que serão mantidos (preserved). Apenas apply grava. Divergência de grafia, ambiguidade ou cadastro inativo interrompem a operação. Reaplicar o mesmo arquivo preserva os vínculos existentes. Omitir uma linha não remove a atribuição. A identificação usa o nome completo, sem distinguir maiúsculas. Verifique homônimos e alterações de grafia antes de aplicar. Remoções e renomeações ainda exigem revisão manual.
 
 **Testar sem dados reais** — Use a base de laboratório, também criada uma única vez. Os comandos abaixo usam o mesmo build e somente dados de teste.
 
@@ -82,18 +82,30 @@ Experimente “Quem atende Arista Network?” ou “Quem faz POC de Gigamon?”.
 7. Em Skills Matrix, escolha as pessoas em Colunas, mude o agrupamento, abra o [mapa por fabricante](docs/screenshots/map-vendors.png) e clique nas células. Em Tabela, Edição rápida troca o nível ou a validação sem reescrever as evidências.
 8. No assistente, experimente “POC de SentinelOne AI Security e demonstração de AI SIEM”. Em Filtros da consulta, selecione equipe ou certificação vigente e envie uma nova pergunta.
 
+## Gestão na demonstração
+
+Use somente dados fictícios em 3000. As opções de manutenção exigem o modo de desenvolvimento. A porta 3200 continua restrita a consultas.
+
+- Em [Vínculos](docs/screenshots/assignments.png), selecione um técnico, marque os fabricantes de cibersegurança, revise a diferença e confirme. A mudança atualiza o perfil, a busca e a matriz de vínculos. Atribuir um fabricante não avalia uma competência.
+- Para vários técnicos, escolha **Importar CSV** e baixe o modelo preenchido com os vínculos atuais. Use UTF-8, até 100 KB e mil linhas de dados. O cabeçalho aceita `id;nome;fabricantes` em qualquer ordem. O ID é opcional e resolve homônimos. Separe os fabricantes da mesma pessoa por vírgula. Campos podem estar entre aspas duplas, sem aspas, quebras de linha ou ponto e vírgula no conteúdo. Use pessoas e fabricantes ativos já cadastrados.
+- O padrão é adicionar. A substituição afeta apenas as pessoas com fabricantes preenchidos. Uma pessoa omitida ou com a lista em branco preserva seus vínculos. Para limpar todos, use a edição individual. Verifique a [prévia](docs/screenshots/assignments-review.png) e confirme as remoções explicitamente. Se o estado mudar antes de confirmar, recarregue e revise.
+- Em [Certificações](docs/screenshots/credentials.png), filtre por pessoa, fabricante ou situação. Cadastre, edite, valide ou arquive o registro. Reative pelo módulo Cadastros. A evidência é textual. O prazo inclui o dia do vencimento em Brasília. Confira também a [versão escura](docs/screenshots/credentials-dark.png) e [móvel](docs/screenshots/credentials-mobile.png).
+- Em [Atividades](docs/screenshots/activity.png) ou Histórico do perfil, consulte as alterações por origem, tipo ou pessoa. A seta de **Exportar CSV** oferece Excel nas matrizes, certificações, cobertura e lacunas, com a seleção em uso.
+
 ## Verificação
 
 ```bash
 npm run typecheck
 npm test
+npm run benchmark
 npm run build
 # Com o servidor local ativo em outro terminal
 npx playwright install chromium
 npm run test:e2e
+E2E_A11Y=true npm run test:e2e -- accessibility
 ```
 
-O Playwright também aceita o Chromium do sistema e a variável CHROMIUM. O comando padrão não grava dados. Use TEST_URL para outra origem. O teste de escrita requer E2E_WRITE=true, modo de desenvolvimento e **base descartável recém-semeada**. Para o teste de recusa de gravação, use E2E_READONLY=true com a instância em leitura. CAPTURE=true registra imagens em docs/screenshots.
+O benchmark mede algoritmos em memória com dados sintéticos. A análise automática de acessibilidade cobre uma seleção de páginas e temas. O Playwright também aceita o Chromium do sistema e a variável CHROMIUM. O comando padrão não grava dados. Use TEST_URL para outra origem. O teste de escrita requer E2E_WRITE=true, modo de desenvolvimento e **base descartável recém-semeada**. Para o teste de recusa de gravação, use E2E_READONLY=true com a instância em leitura. CAPTURE=true registra imagens em docs/screenshots.
 
 ## Referências
 

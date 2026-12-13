@@ -17,3 +17,5 @@ Para uma futura homologação controlada, usar cadastro aprovado, DEMO_DATA=fals
 O provedor configurável está descrito em AI_ARCHITECTURE.md. Não há Active Directory, Entra ID, LDAP, Microsoft Graph, sincronização de calendários, bots ou webhooks.
 
 No diretório local, o UPN é opcional. O botão de contato fica oculto sem esse dado. A importação de vínculos não deduz endereços a partir do nome. O processo cyber mantém Teams e interpretação externa desativados.
+
+Na API de leitura, os campos de contato são reduzidos no servidor. O e-mail é omitido. O UPN e o identificador do tenant dependem de Teams habilitado em ambiente sem dados de demonstração. A geração de Excel acontece no navegador e dispensa Microsoft Graph.

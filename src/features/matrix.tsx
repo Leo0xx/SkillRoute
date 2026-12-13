@@ -1,10 +1,11 @@
+import { Export } from '@/components/export'
 import { RosterView } from './roster'
 import { preference, persist } from '@/domain/preferences'
 import { useEffect, useState } from 'react'
 import { VendorMark } from '@/components/vendor-mark'
 import { Table } from './matrix-table'
 import { ColumnPicker } from './matrix-tools'
-import { Download, SlidersHorizontal, Share2, Bookmark } from 'lucide-react'
+import { SlidersHorizontal, Share2, Bookmark } from 'lucide-react'
 import {
   useApp,
   Modal,
@@ -14,7 +15,6 @@ import {
   PersonLink,
   GradeBadge,
   SearchBox,
-  download,
   type Params,
 } from '@/components/shared'
 import type { Person, Row } from '@/domain/project'
@@ -176,8 +176,7 @@ export function Matrix() {
           store(saved)
       } catch {}
   }, [storageKey, page])
-  if (m.assignments.length && (f.view === 'assignments' || Object.keys(f).length === 0))
-    return <RosterView />
+  if (f.view === 'assignments' || (m.directory && Object.keys(f).length === 0)) return <RosterView />
   const available = f.columns ? filterModel(m, { ...f, columns: '' }).people : null
   const { people, rows: filteredRows } = filterModel(m, { ...f, gap: gaps ? f.gap || 'all' : f.gap })
   const rows = f.uncovered
@@ -215,26 +214,23 @@ export function Matrix() {
   const named = (items: { id: number; name: string }[]): [number, string][] =>
     items.map((n) => [n.id, n.name])
   const exportData = () =>
-    download(
-      page,
-      analytics
-        ? [
-            ['Competência', 'Aptos', 'Meta', 'Situação'],
-            ...rows.map((r) => [
-              r.label,
-              r.count,
-              r.required ? r.target : '',
-              r.required ? risk(r.count, r.target) : 'Sem meta',
-            ]),
-          ]
-        : [
-            ['Competência', ...people.map((p) => p.name)],
-            ...rows.map((r) => [
-              r.label,
-              ...people.map((p) => r.grades.find((a) => a.employeeId === p.id)?.level ?? ''),
-            ]),
-          ],
-    )
+    analytics
+      ? [
+          ['Competência', 'Aptos', 'Meta', 'Situação'],
+          ...rows.map((r) => [
+            r.label,
+            r.count,
+            r.required ? r.target : '',
+            r.required ? risk(r.count, r.target) : 'Sem meta',
+          ]),
+        ]
+      : [
+          ['Competência', ...people.map((p) => p.name)],
+          ...rows.map((r) => [
+            r.label,
+            ...people.map((p) => r.grades.find((a) => a.employeeId === p.id)?.level ?? ''),
+          ]),
+        ]
   return (
     <>
       <div className="heading">
@@ -258,10 +254,7 @@ export function Matrix() {
             <Share2 />
             Compartilhar
           </button>
-          <button className="btn primary" onClick={exportData}>
-            <Download />
-            Exportar CSV
-          </button>
+          <Export name={page} rows={exportData} disabled={!rows.length} />
         </div>
       </div>
       <section className="panel stack">
@@ -333,7 +326,7 @@ export function Matrix() {
             {!analytics && select('status', 'Validação', Object.entries(statuses), { valid: '' })}
             {select(
               'cert',
-              'Certificação',
+              'Certificação vigente',
               [...new Set(m.credentials.map((c) => c.name))].map((n) => [n, n]),
             )}
             {!analytics && (
@@ -351,7 +344,7 @@ export function Matrix() {
         )}
         <div className="flex between wrap">
           <div className="tabs">
-            {!!m.assignments.length && (
+            {(data.write || m.directory || !!m.assignments.length) && (
               <button onClick={() => go(page, { view: 'assignments' })}>Vínculos</button>
             )}
             {(analytics

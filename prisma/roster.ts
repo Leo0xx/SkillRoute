@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { norm } from '../src/domain/metrics'
 import { db } from '../src/server/db'
 import { snapshot } from '../src/server/repository'
 import { brands, brandFor } from '../src/domain/vendors'
@@ -56,7 +57,8 @@ async function main() {
   const [command, path] = process.argv.slice(2)
   const { records, summary } = parseRoster(readFileSync(path, 'utf8'))
   console.log('Prévia', summary)
-  if (command !== 'apply') return
+  const identity = (name: string) => norm(name).replace(/\s+/g, ' ')
+  if (command !== 'apply' && command !== 'preview') throw Error('Comando inválido.')
   const changes = await db.$transaction(
     async (tx) => {
       const setup = await tx.activity.findFirst({ where: { source } })
@@ -68,10 +70,45 @@ async function main() {
           (await tx.skillType.count())
         )
           throw Error('Base já ocupada.')
+        if (command === 'preview')
+          return { added: summary.people, links: summary.links, preserved: 0, unchanged: 0 }
         await initialize(tx)
       }
+      const existing = await tx.employee.findMany({
+        include: { assignments: { select: { vendor: { select: { name: true } } } } },
+      })
+      const team = await tx.team.findUniqueOrThrow({
+        where: { name: 'Equipe técnica', active: true, department: { active: true } },
+      })
+      const catalog = await tx.catalog.findMany({ where: { kind: 'vendor' } })
+      const input = new Map(records.map((row, i) => [identity(row.name), { ...row, line: i + 2 }]))
+      let newPeople = 0,
+        newLinks = 0,
+        unchanged = 0
+      for (const [key, row] of input) {
+        const found = existing.filter((p) => identity(p.name) === key)
+        if (
+          found.length > 1 ||
+          found.some(
+            (p) => !p.active || p.teamId !== team.id || p.name.toLowerCase() !== row.name.toLowerCase(),
+          )
+        )
+          throw Error('Linha ' + row.line + ' · Nome ambíguo, grafia divergente ou pessoa inativa.')
+        if (!found.length) newPeople++
+        for (const name of row.vendors) {
+          const candidates = catalog.filter((v) => v.name === name || v.logoKey === brandFor(name)?.file)
+          if (
+            candidates.length > 1 ||
+            candidates.some((v) => v.name !== name || !v.active || !v.inScope)
+          )
+            throw Error('Linha ' + row.line + ' · Fabricante indisponível ou ambíguo.')
+          if (found[0]?.assignments.some((a) => a.vendor.name === name)) unchanged++
+          else newLinks++
+        }
+      }
+      const preserved = existing.reduce((sum, p) => sum + p.assignments.length, 0) - unchanged
+      if (command === 'preview') return { added: newPeople, links: newLinks, unchanged, preserved }
       await extendCatalog(tx)
-      const team = await tx.team.findUniqueOrThrow({ where: { name: 'Equipe técnica' } })
       const vendors = await tx.catalog.findMany({
         where: { kind: 'vendor', active: true, inScope: true },
       })
@@ -109,7 +146,7 @@ async function main() {
     },
     { isolationLevel: 'Serializable', timeout: 30000 },
   )
-  console.log('Alterações', changes)
+  console.log(command === 'preview' ? 'Diferenças previstas' : 'Alterações', changes)
 }
 main()
   .catch((e) => {

@@ -25,3 +25,9 @@ O plano do Figma aceitou um modo por coleção. Foram criadas duas coleções de
 ## Vínculos de atendimento
 
 O painel distingue técnicos, fabricantes atendidos, vínculos e fabricantes sem técnico indicado. Os nomes levam ao perfil e as marcas ao catálogo. A matriz mantém cabeçalho e primeira coluna fixos durante a rolagem. O visto indica vínculo, o traço indica sua ausência. Cor de nível e alertas de conhecimento ficam reservados às competências avaliadas e às metas configuradas. Em telas estreitas as marcas na primeira coluna dão lugar aos nomes por extenso. Confira a [matriz](docs/screenshots/directory-matrix.png) e o [painel móvel](docs/screenshots/directory-mobile.png).
+
+## Revisão e certificações
+
+A página Vínculos separa a edição individual da importação. Na revisão, inclusão e remoção têm texto, símbolo e cor. O botão de gravação permanece indisponível até o aceite de remoções. Os indicadores de Certificações também funcionam como filtros. Em dispositivos móveis, os dados de cada registro passam a uma ficha vertical.
+
+A matriz virtualizada informa cabeçalhos, linhas, células e índices para tecnologias assistivas. Os ajustes de contraste foram limitados à interface, preservando as marcas. O menu de exportação agrupa os formatos. Confira a [revisão](docs/screenshots/assignments-review.png), as certificações [em tema escuro](docs/screenshots/credentials-dark.png) e [em tela estreita](docs/screenshots/credentials-mobile.png).

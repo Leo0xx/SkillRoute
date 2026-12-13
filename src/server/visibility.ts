@@ -1,14 +1,21 @@
-import { project } from '../domain/project'
+import { project, type Model } from '../domain/project'
 import type { Json, readAll } from './repository'
 import type { Prisma } from '../generated/client/client'
 
 // Project operational records again on the server. Inactive records remain editable locally.
 type Payload = Json<Awaited<ReturnType<typeof readAll>>>
-export function activeOnly(input: Payload): Payload {
-  const { departments, teams, people, assignments, catalog, types, rows, assessments, credentials } =
-    project(input)
+export function visibleResources(
+  { departments, teams, people, catalog, types, rows, assessments, credentials }: Model,
+  person?: number,
+) {
   const identifiers = (records: { id: number }[]) => new Set(records.map((r) => r.id))
-  const visible = new Map(
+  if (person)
+    return new Map([
+      ['employee', identifiers(people.filter((p) => p.id === person))],
+      ['assessment', identifiers(assessments.filter((a) => a.employeeId === person))],
+      ['credential', identifiers(credentials.filter((c) => c.employeeId === person))],
+    ])
+  return new Map(
     Object.entries({
       employee: identifiers(people),
       team: identifiers(teams),
@@ -20,15 +27,26 @@ export function activeOnly(input: Payload): Payload {
       credential: identifiers(credentials),
     }),
   )
+}
+export function activeOnly(input: Payload, teamsEnabled = false): Payload {
+  const model = project(input)
+  const { departments, teams, people, assignments, catalog, types, assessments, credentials } = model
+  const visible = visibleResources(model)
   return {
+    directory: input.directory,
     departments,
     teams,
-    people,
+    people: people.map((p) => ({ ...p, email: null, upn: teamsEnabled ? p.upn : null })),
     catalog,
     types,
     assignments,
     assessments,
-    credentials,
+    credentials: credentials.map((c) => ({
+      ...c,
+      identifier: null,
+      verificationUrl: null,
+      evidence: null,
+    })),
     skills: input.skills.filter((s) => visible.get('skill')!.has(s.id)),
     history: input.history,
     events: input.events.filter((e) => visible.get(e.entity)?.has(e.entityId)),

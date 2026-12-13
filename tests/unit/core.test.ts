@@ -9,6 +9,7 @@ import { writable } from '../../src/server/policy'
 const base = { active: true },
   stamp = '2026-01-01T00:00:00.000Z'
 const m = project({
+  directory: false,
   assignments: [],
   departments: [{ ...base, id: 1, name: 'Dept' }],
   teams: [{ ...base, id: 1, name: 'Team', departmentId: 1 }],
@@ -152,6 +153,11 @@ it('filtra o conjunto de candidatos por equipe, departamento e vigência sem inf
     ...base,
     id: 1,
     name: 'Curso',
+    validated: true,
+    identifier: null,
+    evidence: null,
+    verificationUrl: null,
+    updatedAt: stamp,
     employeeId: 1,
     catalogId: 2,
     issuedAt: stamp,
@@ -173,6 +179,7 @@ import { activeOnly } from '../../src/server/visibility'
 it('leitura exclui descendentes e eventos de um fabricante desativado', () => {
   const d = {
     departments: m.departments,
+    directory: false,
     assignments: m.assignments,
     teams: m.teams,
     people: m.people,

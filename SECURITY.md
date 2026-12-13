@@ -3,12 +3,18 @@
 **Acesso exclusivamente local. Autenticação e RBAC individual estão fora do escopo atual.** Nenhuma verificação de modo identifica o operador. A origem dos eventos é o processo local, nunca uma pessoa autenticada. O diretório não representa contas de acesso.
 
 - O servidor permite escrita HTTP apenas com APP_MODE=development, DEMO_DATA=true, APP_BASE_URL local HTTP e Host correspondente. A origem e o formato JSON são verificados no servidor. Outros modos, inclusive maintenance, bloqueiam essa rota. Host e Origin não substituem controle de rede ou autenticação.
-- PostgreSQL é acessado pelo Prisma no servidor. Mutações validadas com Zod, listas explícitas de campos, chaves estrangeiras, unicidade, constraints e transação serializável. Avaliações com updatedAt divergente são recusadas. A inativação mantém relações e revisões.
+- PostgreSQL é acessado pelo Prisma no servidor. Mutações validadas com Zod, listas explícitas de campos, chaves estrangeiras, unicidade, constraints e transação serializável. Avaliações e certificações com updatedAt divergente são recusadas. A inativação mantém relações e revisões.
 - Sem CORS aberto. CSP básica bloqueia frames, plugins e origens externas. Scripts e estilos inline ainda são permitidos e o dev server requer eval. Política de referência no-referrer. As respostas de dados usam no-store.
-- POST exige Content-Length e limita a 12.000 bytes declarados. O limite de 90 operações por minuto por categoria é global por processo. Não protege múltiplas réplicas. O proxy deve limitar corpo real, taxa e tempos. Em leitura, o servidor remove registros inativos, seus descendentes e eventos fora da projeção. Revisões verificam equipe, departamento, competência, tipo e ancestrais. Notas e evidências são omitidas da listagem geral e das revisões em leitura. O diretório ativo ainda inclui e-mail e UPN. A administração local exige os cadastros inativos para reativação.
+- POST exige Content-Length e limita a 12.000 bytes declarados, com exceção de /api/assignments, que aceita até 128.000 bytes de JSON para acomodar o CSV e os caracteres de escape. O limite de 90 operações por minuto por categoria é global por processo. Não protege múltiplas réplicas. O proxy deve limitar corpo real, taxa e tempos. Em leitura, o servidor remove registros inativos, seus descendentes e eventos fora da projeção. Revisões verificam equipe, departamento, competência, tipo e ancestrais. Notas e evidências são omitidas da listagem geral e das revisões em leitura. Em leitura, e-mail, evidência, URL e identificador de credencial ficam ocultos. UPN e tenant só são enviados com Teams ligado fora da demonstração. A administração local exige os cadastros inativos para reativação.
 - O seletor de logos só aceita chaves do manifesto do projeto, modo automático ou ícone neutro. O servidor rejeita caminhos arbitrários e chaves em produtos ou módulos. Os arquivos são recursos estáticos e não devem incluir dados restritos.
-- O exportador coloca células entre aspas, escapa aspas internas e neutraliza prefixos de fórmulas. Não há upload nesta etapa. Não coloque informações pessoais sensíveis em texto livre.
+- O exportador CSV coloca células entre aspas, escapa aspas internas e neutraliza prefixos de fórmulas. O Excel trata texto explicitamente como string. Os dois arquivos podem conter nomes. Guarde-os como os dados originais. Não coloque informações pessoais sensíveis em texto livre.
 - Não versionar .env, credenciais, backups ou dados corporativos. As capturas mostram somente dados fictícios. O provedor de IA e a abertura de contatos reais ficam desabilitados na instalação de demonstração.
+
+## Importação e evidências
+
+A interface de vínculos admite CSV simples na demonstração local. O navegador envia os dados para prévia e confirmação. O servidor valida os campos, recusa prefixos de fórmula, limita a mil linhas e não armazena o arquivo. Os eventos registram os fabricantes alterados por pessoa. O resumo SHA-256 detecta mudanças na prévia e não concede autorização. A operação exige a mesma política de escrita da administração.
+
+As evidências de certificação são textuais. Links de verificação exigem HTTPS sem usuário ou senha na URL. A aplicação não busca conteúdo remoto. Confirme o destino antes de abrir um link informado por terceiros.
 
 ## Diretório de atendimento
 

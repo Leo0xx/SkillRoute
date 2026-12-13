@@ -10,9 +10,8 @@ export const scopeSchema = z
   })
   .strict()
 export type Scope = z.infer<typeof scopeSchema>
-export function currentCredential(c: Model['credentials'][number], now: number) {
-  return Date.parse(c.issuedAt) <= now && (!c.expiresAt || Date.parse(c.expiresAt) > now)
-}
+import { currentCredential } from '../domain/credentials'
+export { currentCredential }
 
 // Keep the same population for results, gap counts and assisted alternatives.
 export function scopeModel(m: Model, s: Scope, now = Date.now()): Model {

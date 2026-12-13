@@ -1,3 +1,4 @@
+import { today } from '../domain/credentials'
 import { brands } from '../domain/vendors'
 import { z } from 'zod'
 import { db } from './db'
@@ -56,6 +57,19 @@ const command = z.discriminatedUnion('entity', [
     catalogId: id,
     issuedAt: z.iso.date(),
     expiresAt: z.iso.date().nullable(),
+    identifier: z.string().trim().max(120).nullish(),
+    evidence: z.string().trim().max(600).nullish(),
+    verificationUrl: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .refine((v) => {
+        if (!URL.canParse(v)) return false
+        const url = new URL(v)
+        return !url.username && !url.password
+      })
+      .nullish(),
+    validated: z.boolean().default(false),
+    previous: z.iso.datetime().nullish(),
   }),
 ])
 const source = 'Administração local'
@@ -164,13 +178,58 @@ export async function write(input: unknown) {
           }
           case 'credential': {
             const { name, active, catalogId, employeeId, issuedAt, expiresAt } = c
+            if (issuedAt > today()) throw new Invalid('A emissão não pode estar no futuro.')
             if (expiresAt && expiresAt < issuedAt)
-              throw new Invalid('A validade precisa ser posterior à emissão.')
+              throw new Invalid('A validade não pode ser anterior à emissão.')
+            const prior = id ? await tx.credential.findUniqueOrThrow({ where }) : null
+            if (prior && prior.updatedAt.toISOString() !== c.previous)
+              throw new Invalid('Certificação alterada. Recarregue a página.')
+            if (prior && (prior.employeeId !== employeeId || prior.catalogId !== catalogId))
+              throw new Invalid('Cadastre outra certificação para mudar a pessoa ou o item.')
+            if (active) {
+              const owner = await tx.employee.findFirst({
+                where: {
+                  id: employeeId,
+                  active: true,
+                  team: { active: true, department: { active: true } },
+                },
+              })
+              let node: number | null = catalogId
+              while (node !== null) {
+                const item: { parentId: number | null; kind: string } | null =
+                  await tx.catalog.findFirst({
+                    where: { id: node, active: true, inScope: true },
+                    select: { parentId: true, kind: true },
+                  })
+                if (!item || item.kind === 'area')
+                  throw new Invalid('Escolha um fabricante, produto ou módulo ativo.')
+                node = item.parentId
+              }
+              if (!owner) throw new Invalid('Selecione uma pessoa ativa.')
+            }
+            action =
+              (!active
+                ? 'Arquivamento'
+                : prior && !prior.active
+                  ? 'Reativação'
+                  : !prior
+                    ? 'Cadastro'
+                    : prior.validated !== c.validated
+                      ? 'Alteração da validação'
+                      : 'Atualização') +
+              ' · ' +
+              name +
+              ' · ' +
+              (c.validated ? 'Validada' : 'Aguardando validação')
             const data = {
               name,
               active,
               catalogId,
               employeeId,
+              identifier: c.identifier || null,
+              verificationUrl: c.verificationUrl || null,
+              evidence: c.evidence || null,
+              validated: c.validated,
               issuedAt: new Date(issuedAt + 'T12:00Z'),
               expiresAt: expiresAt ? new Date(expiresAt + 'T12:00Z') : null,
             }

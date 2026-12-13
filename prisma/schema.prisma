@@ -147,15 +147,20 @@ model Revision {
 }
 
 model Credential {
-  id         Int       @id @default(autoincrement())
-  employeeId Int
-  employee   Employee  @relation(fields: [employeeId], references: [id])
-  catalogId  Int
-  catalog    Catalog   @relation(fields: [catalogId], references: [id])
-  name       String
-  issuedAt   DateTime
-  expiresAt  DateTime?
-  active     Boolean   @default(true)
+  id              Int       @id @default(autoincrement())
+  employeeId      Int
+  employee        Employee  @relation(fields: [employeeId], references: [id])
+  catalogId       Int
+  catalog         Catalog   @relation(fields: [catalogId], references: [id])
+  name            String
+  issuedAt        DateTime
+  expiresAt       DateTime?
+  validated       Boolean   @default(false)
+  identifier      String?
+  verificationUrl String?
+  evidence        String?
+  updatedAt       DateTime  @default(now()) @updatedAt
+  active          Boolean   @default(true)
 
   @@unique([employeeId, catalogId, name])
 }

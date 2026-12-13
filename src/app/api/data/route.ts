@@ -6,14 +6,15 @@ import { write, Invalid } from '@/server/write'
 export async function GET(req: Request) {
   try {
     const canWrite = writable(req)
+    const teamsEnabled = !demo() && process.env.TEAMS_ENABLED === 'true'
     const data = await readAll()
     return ok({
-      ...(canWrite ? data : activeOnly(serialize(data))),
+      ...(canWrite ? data : activeOnly(serialize(data), teamsEnabled)),
       provider: !!providerConfig(),
       write: canWrite,
       demo: demo(),
-      teamsEnabled: !demo() && process.env.TEAMS_ENABLED === 'true',
-      tenant: process.env.TEAMS_TENANT_ID,
+      teamsEnabled,
+      tenant: teamsEnabled ? process.env.TEAMS_TENANT_ID : undefined,
     })
   } catch {
     return fail('Banco indisponível. Verifique a conexão e as migrações.', 503)

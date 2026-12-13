@@ -21,7 +21,18 @@ export async function readCore(tx: Prisma.TransactionClient) {
         orderBy: [{ vendorId: 'asc' }, { employeeId: 'asc' }],
       }),
     ])
-  return { departments, teams, people, catalog, types, skills, assessments, credentials, assignments }
+  return {
+    directory: process.env.DIRECTORY_MODE === 'true',
+    departments,
+    teams,
+    people,
+    catalog,
+    types,
+    skills,
+    assessments,
+    credentials,
+    assignments,
+  }
 }
 export type Core = Awaited<ReturnType<typeof readCore>>
 export async function snapshot(tx: Prisma.TransactionClient) {
@@ -41,7 +52,7 @@ export async function readAll() {
   return db.$transaction(
     async (tx) => ({
       ...(await readCore(tx)),
-      events: await tx.activity.findMany({ orderBy: { id: 'desc' }, take: 100 }),
+      events: await tx.activity.findMany({ orderBy: { id: 'desc' }, take: 12 }),
       history: await tx.snapshot.findMany({ take: 180, orderBy: { date: 'desc' } }),
     }),
     { isolationLevel: 'RepeatableRead' },

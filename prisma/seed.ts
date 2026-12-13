@@ -134,6 +134,7 @@ async function seed() {
                   employeeId: people[(vi * 3 + k) % 24].id,
                   catalogId: item.id,
                   name: product + ' • Formação ' + (k + 1),
+                  validated: k !== 2 || vi % 3 !== 0,
                   issuedAt: at(-240),
                   expiresAt: k === 2 ? null : at((vi % 3 === 1 ? 15 : 130) - k * 160),
                 },

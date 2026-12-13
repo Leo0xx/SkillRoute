@@ -199,7 +199,7 @@ export function Dashboard() {
   const { m, data, go, open, ask } = useApp()
   const [team, select] = useState(''),
     [q, set] = useState('')
-  const directory = m.assignments.length > 0
+  const directory = m.directory
   const { people, rows } = filterModel(m, { team })
   const grades = rows.flatMap((r) => r.grades)
   const critical = rows.filter((r) => r.required && r.count < r.target && r.count <= 1)

@@ -1,17 +1,10 @@
+import { Log } from './activity'
+import { Credentials } from './credentials'
+export { Credentials }
 import { AssignedVendors } from './roster'
 import { peopleFor, vendorsFor } from '@/domain/roster'
 import { useState } from 'react'
-import {
-  ArrowLeft,
-  Columns2,
-  Copy,
-  ChevronRight,
-  Download,
-  Plus,
-  Sparkles,
-  Grid2x2,
-  Pencil,
-} from 'lucide-react'
+import { ArrowLeft, Columns2, Copy, ChevronRight, Plus, Sparkles, Grid2x2, Pencil } from 'lucide-react'
 import {
   useApp,
   Select,
@@ -21,10 +14,9 @@ import {
   PersonLink,
   Contact,
   GradeBadge,
-  download,
 } from '@/components/shared'
 import { titleFor, inNode, contains } from '@/domain/search'
-import { date, pct, coverage, eligible, levels, statuses, day } from '@/domain/metrics'
+import { date, pct, coverage, eligible, levels, statuses } from '@/domain/metrics'
 import type { Row, Person } from '@/domain/project'
 import { VendorMark } from '@/components/vendor-mark'
 import { Distribution, Heatmap } from './dashboard'
@@ -285,7 +277,7 @@ function Compare({ people }: { people: Person[] }) {
   )
 }
 function Profile({ p }: { p: Person }) {
-  const { m, params, open, notify, data } = useApp()
+  const { m, params, open, notify, data, go } = useApp()
   const [tab, set] = useState('Competências')
   const rows = m.rows
     .filter((r) => r.grades.some((a) => a.employeeId === p.id))
@@ -317,6 +309,11 @@ function Profile({ p }: { p: Person }) {
             </button>
           )}
         </div>
+        {data.write && (
+          <button className="btn" onClick={() => go('assignments', { id: String(p.id) })}>
+            Gerenciar vínculos
+          </button>
+        )}
         <Contact p={p} row={rows.find((r) => r.id === +params.skill)} />
         {data.write && (
           <button
@@ -341,6 +338,8 @@ function Profile({ p }: { p: Person }) {
       <div className="panel">
         {tab === 'Certificações' ? (
           <Credentials person={p.id} />
+        ) : tab === 'Histórico' ? (
+          <Log person={p.id} />
         ) : tab === 'Resumo' ? (
           <>
             <h2>Distribuição de níveis</h2>
@@ -348,10 +347,7 @@ function Profile({ p }: { p: Person }) {
           </>
         ) : (
           <>
-            {(tab === 'Histórico'
-              ? rows.slice().sort((a, b) => b.grades[0].updatedAt.localeCompare(a.grades[0].updatedAt))
-              : rows
-            ).map((r) => {
+            {rows.map((r) => {
               const a = r.grades[0]
               return (
                 <div className="line flex" key={r.id}>
@@ -400,7 +396,7 @@ export function Products() {
     m.people.filter((p) => rows.some((r) => r.grades.some((a) => a.employeeId === p.id && eligible(a))))
   const people = qualified(rows)
   const root = n ? m.path(n.id)[0] : null
-  const directory = m.assignments.length > 0
+  const directory = m.directory
   const assigned = root ? peopleFor(m, root.id, f.team) : []
   const cards = (
     <div className={view === 'Lista' ? 'list' : 'cards'}>
@@ -570,7 +566,7 @@ export function Products() {
         </div>
       </div>
       {f.team && <small>Equipe · {m.teams.find((t) => t.id === +f.team)?.name}</small>}
-      {directory && root?.inScope && (
+      {(directory || !!assigned.length) && root?.inScope && (
         <section className="panel stack">
           <h2>Técnicos vinculados a {root.name}</h2>
           <div className="flex wrap">
@@ -660,115 +656,6 @@ export function Products() {
           )}
         </>
       )}
-    </div>
-  )
-}
-export function Credentials({ person, node }: { person?: number; node?: number }) {
-  const { m, params, data, open } = useApp()
-  const [q, search] = useState(params.q || ''),
-    [state, set] = useState('')
-  const certs = m.credentials
-    .filter(
-      (c) =>
-        (!person || c.employeeId === person) &&
-        (!node || m.path(c.catalogId).some((v) => v.id === node)),
-    )
-    .map((c) => {
-      const left = c.expiresAt ? (Date.parse(c.expiresAt) - Date.now()) / day : Infinity
-      return {
-        ...c,
-        p: m.people.find((p) => p.id === c.employeeId)!,
-        state: !c.expiresAt
-          ? 'Sem vencimento'
-          : left < 0
-            ? 'Expirada'
-            : left < 30
-              ? 'Próxima do vencimento'
-              : 'Ativa',
-      }
-    })
-    .filter(
-      (c) =>
-        (!state || state === c.state) &&
-        contains(
-          c.name +
-            ' ' +
-            c.p.name +
-            ' ' +
-            m
-              .path(c.catalogId)
-              .map((n) => n.name)
-              .join(' '),
-          q,
-        ),
-    )
-  return (
-    <div className="stack">
-      {!person && !node && <h1>Certificações</h1>}
-      <div className="toolbar">
-        <SearchBox value={q} change={search} placeholder="Buscar certificação" />
-        <Select
-          label="Situação"
-          value={state}
-          onChange={set}
-          items={['Ativa', 'Expirada', 'Próxima do vencimento', 'Sem vencimento'].map((n) => [n, n])}
-        />
-        <button
-          className="btn"
-          onClick={() =>
-            download('certificacoes', [
-              ['Pessoa', 'Credencial', 'Situação', 'Validade'],
-              ...certs.map((c) => [c.p.name, c.name, c.state, c.expiresAt ? date(c.expiresAt) : '']),
-            ])
-          }
-        >
-          <Download />
-          CSV
-        </button>
-        {data.write && (
-          <button className="btn primary" onClick={() => open({ kind: 'edit', entity: 'credential' })}>
-            <Plus />
-            Cadastrar
-          </button>
-        )}
-      </div>
-      <div className="panel scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Pessoa</th>
-              <th>Certificação</th>
-              <th>Validade</th>
-              <th>Situação</th>
-              {data.write && <th>Editar</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {certs.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <PersonLink p={c.p} />
-                </td>
-                <td>{c.name}</td>
-                <td>{c.expiresAt ? date(c.expiresAt) : '—'}</td>
-                <td>{c.state}</td>
-                {data.write && (
-                  <td>
-                    <button
-                      className="icon"
-                      title="Editar certificação"
-                      onClick={() => open({ kind: 'edit', entity: 'credential', id: c.id })}
-                    >
-                      <Pencil />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!certs.length && <Empty />}
-      </div>
     </div>
   )
 }

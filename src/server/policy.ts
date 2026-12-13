@@ -11,14 +11,14 @@ export function writable(req: Request) {
   )
 }
 const requests = new Map<string, { time: number; n: number }>()
-export function guard(req: Request, write = false) {
+export function guard(req: Request, write = false, maxBytes = 12000) {
   if (write && !writable(req)) return fail('Modo somente leitura.', 403)
   if (
     req.headers.get('origin') !== process.env.APP_BASE_URL ||
     !req.headers.get('content-type')?.startsWith('application/json')
   )
     return fail('Origem ou formato inválido.', 403)
-  if (Number(req.headers.get('content-length') ?? Infinity) > 12000)
+  if (Number(req.headers.get('content-length') ?? Infinity) > maxBytes)
     return fail('Conteúdo muito grande.', 413)
   const key = write ? 'write' : 'search'
   const limit = requests.get(key)
