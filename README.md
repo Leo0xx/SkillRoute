@@ -54,7 +54,7 @@ npm run cyber -- apply ../skillroute-local/equipe.csv
 npm run cyber -- start
 ```
 
-**Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador e não exponha a porta. Quem tem acesso local pode consultar e exportar o diretório.
+**Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador. Para acesso privado pela VPN, veja a seção abaixo. Quem tem acesso local pode consultar e exportar o diretório.
 
 **Adicionar vínculos** — A prévia consulta a base já migrada. Mostra pessoas novas (added), vínculos novos (links), já existentes no arquivo e na base (unchanged) e omitidos que serão mantidos (preserved). Apenas apply grava. Divergência de grafia, ambiguidade ou cadastro inativo interrompem a operação. Reaplicar o mesmo arquivo preserva os vínculos existentes. Omitir uma linha não remove a atribuição. A identificação usa o nome completo, sem distinguir maiúsculas. Verifique homônimos e alterações de grafia antes de aplicar. Remoções e renomeações ainda exigem revisão manual.
 
@@ -145,3 +145,21 @@ TEST_URL=http://127.0.0.1:3011 E2E_WRITE=true E2E_VOLUME=true npm run test:e2e -
 - [Arquitetura](ARCHITECTURE.md) · [Dados e ERD](DATABASE.md) · [Assistente](AI_ARCHITECTURE.md) · [Integrações](INTEGRATIONS.md)
 - [Sistema visual](DESIGN_SYSTEM.md) · [Figma](https://www.figma.com/design/rbj01eCALW7CggZKZx1Hsv?node-id=3-2) · [Capturas](docs/screenshots)
 - [Segurança](SECURITY.md) · [Operação e containers](DEPLOYMENT.md) · [Manutenção do código](AGENTS.md)
+
+## Consulta pela VPN sem túnel SSH
+
+O diretório continua em 127.0.0.1:3200. O proxy opcional escuta no IPv4 privado do servidor e aceita um único IPv4 privado de origem. Use somente em rede com VPN criptografada, controle de origem e cliente exclusivo. Confirme com a administração da rede que a origem não é um gateway NAT compartilhado. O proxy usa HTTP sem TLS e não autentica pessoas. Restrinja também no firewall. Não encaminhe a porta para a internet.
+
+Com o build e a base real prontos, execute em terminais separados, na raiz do projeto, com Node 24.2 ou posterior. Substitua o segundo IP pelo endereço exclusivo do cliente visto pelo servidor.
+
+```bash
+npm run cyber -- start
+```
+
+```bash
+node scripts/vpn.mjs 192.168.1.10 10.0.0.5
+```
+
+Acesse http://192.168.1.10:3200 pela VPN. O proxy permite GET, HEAD e POST somente para /api/assistant com origem validada. Erro 403 indica origem ou Host recusado. Erro 502 indica falha ao consultar o serviço local. Para revogar o acesso, pare o proxy com Ctrl+C. Se o IP do cliente mudar, pare o proxy antes de liberar a origem nova. Reserve 127.0.0.1:3200 exclusivamente para o diretório.
+
+Teste com a porta local 3200 livre usando `node --test tests/vpn.test.mjs`.

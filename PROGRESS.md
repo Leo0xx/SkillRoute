@@ -116,3 +116,6 @@ Importação em lote de outros cadastros pela interface, anexos de credenciais, 
 1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório já carregado, usar `npm run cyber -- start` em 3200. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
 2. Confirmar o responsável pela Riverbed e quais produtos, módulos e atividades detalhar para os fabricantes ainda sem catálogo específico. Registrar níveis apenas com informação autorizada e metas após validação.
 3. Avançar na compatibilidade da importação e planejar a paginação da projeção principal. Usar bases fictícias para testar restauração e concorrência. Conferir espaço livre antes de novas imagens Docker ou novos bancos descartáveis. Não remover o volume de dados. Consulte [ROADMAP.md](ROADMAP.md).
+
+## 14 de dezembro de 2026
+Proxy opcional para uma origem privada com diretório local somente leitura. Dois testes passaram com backend simulado via node --test tests/vpn.test.mjs. Validação na VPN real pendente.

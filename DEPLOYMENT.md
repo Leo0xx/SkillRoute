@@ -70,3 +70,5 @@ Após o backup, pare as instâncias da aplicação, mantenha o banco ativo e atu
 ## Atualização da versão 0.4 ou 0.5 para 0.6
 
 Com as quatro migrações já aplicadas, não há mudança de schema. Após o backup, pare as instâncias web, atualize as dependências com npm ci e gere novamente o build. Não recarregue a equipe. A etapa de importação de notas é exclusiva da demonstração local. Para ensaio de volume use uma base descartável conforme README. Continue mantendo o diretório real somente em leitura e em loopback.
+
+O diretório aceita um proxy opcional para um cliente VPN exclusivo. Consulte a seção de VPN no README antes de ativar. O processo local permanece restrito ao loopback.

@@ -1,6 +1,6 @@
 # Fronteiras de segurança
 
-**Acesso exclusivamente local. Autenticação e RBAC individual estão fora do escopo atual.** Nenhuma verificação de modo identifica o operador. A origem dos eventos é o processo local, nunca uma pessoa autenticada. O diretório não representa contas de acesso.
+**Acesso local por padrão ou via proxy privado opcional conforme README. Autenticação e RBAC individual estão fora do escopo atual.** Nenhuma verificação de modo identifica o operador. A origem dos eventos é o processo local, nunca uma pessoa autenticada. O diretório não representa contas de acesso.
 
 - O servidor permite escrita HTTP apenas com APP_MODE=development, DEMO_DATA=true, APP_BASE_URL local HTTP e Host correspondente. A origem e o formato JSON são verificados no servidor. Outros modos, inclusive maintenance, bloqueiam essa rota. Host e Origin não substituem controle de rede ou autenticação.
 - PostgreSQL é acessado pelo Prisma no servidor. Mutações validadas com Zod, listas explícitas de campos, chaves estrangeiras, unicidade, constraints e transação serializável. Avaliações e certificações com updatedAt divergente são recusadas. A inativação mantém relações e revisões.
