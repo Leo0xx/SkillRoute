@@ -21,3 +21,12 @@ next-env.d.ts
 *.[Zz][Ii][Pp]
 /photos/
 /public/photos/
+
+# Material privado do acesso VPN
+*.key
+*.pem
+*.crt
+*.cer
+*.p12
+*.pfx
+skillroute-vpn/

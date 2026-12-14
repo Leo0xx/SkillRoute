@@ -24,10 +24,18 @@ As evidências de certificação são textuais. Links de verificação exigem HT
 
 Apenas nomes, fotos e vínculos autorizados são importados na base privada local. O CSV e o ZIP devem estar fora do repositório, em diretório com permissão 700 e arquivo 600 ou equivalente. O laboratório aceita o caminho da amostra fictícia. Os testes com captura conferem a origem dos dados. Não copiar respostas, CSV exportado, logs com nomes ou capturas da base privada para Git, Figma, issues ou serviços externos.
 
-O processo em 3200 força leitura HTTP, modo interno e integrações desligadas. Qualquer usuário ou processo com acesso a essa porta pode ler os nomes, fotos e vínculos. As buscas podem aparecer no histórico local do navegador. As bases compartilham o servidor PostgreSQL e a credencial local. A separação evita misturar o seed com os cadastros internos, mas o operador do banco ainda acessa todas as bases. Proteger também o volume, o diretório de backup e os arquivos exportados.
+O processo em 3200 força leitura HTTP, modo interno e integrações desligadas. Qualquer usuário ou processo com acesso à porta de loopback pode ler os nomes, fotos e vínculos. As buscas podem aparecer no histórico local do navegador. As bases compartilham o servidor PostgreSQL e a credencial local. A separação evita misturar o seed com os cadastros internos, mas o operador do banco ainda acessa todas as bases. Proteger também o volume, o diretório de backup e os arquivos exportados.
+
+A importação privada do ZIP produz miniaturas de até 256 px sem EXIF. Nunca colocar o arquivo ou as fotos em public, Git, imagens Docker, registros de testes ou serviços externos. A API fornece as fotos com Cache-Control privado e no-store. O otimizador de imagens do Next.js está desativado para não compartilhar cópias em cache entre as instâncias. Preservar a restrição de acesso ao banco e a suas cópias de segurança.
+
+## Acesso privado com DHCP
+
+O serviço opcional exige HTTPS com TLS 1.2 ou superior, uma origem na faixa privada configurada e o certificado de cliente emitido para esta instalação. Valida a cadeia TLS e a impressão SHA-256 do certificado apresentado. A origem é o endereço real do socket. O IP atribuído pelo DHCP pode ser reutilizado por outro computador. Por isso, o proxy HTTP legado continua limitado a um único IP estável e não aceita intervalos.
+
+O instalador emite um par servidor/cliente e descarta a chave da autoridade e a chave temporária sem senha do cliente. Verifique o SHA-256 antes de confiar na autoridade no perfil do Windows. O CER é público. Proteja o PFX e sua senha separadamente. O certificado identifica quem possui a chave, sem identificar a pessoa. Não há conta, SSO, RBAC ou revogação individual. Em caso de suspeita de cópia da chave, desative o serviço e faça nova emissão pelo [guia de VPN](README.md#operação-e-revogação).
+
+O gateway valida Host e Origin, encaminha GET e HEAD e admite POST somente ao assistente local. Next e PostgreSQL permanecem no loopback. O acesso local direto continua sem certificado. A VPN e o firewall devem restringir a rota até o IP privado do servidor. Não tornar o serviço público nem registrar arquivos de credenciais ou endereços internos no Git.
 
 ## Antes de qualquer piloto
 
 Aprovar o tratamento de dados, retenção e regras de acesso. Reduzir a projeção pública da API, limitar logs, configurar TLS, restringir hosts, substituir permissões inline por nonces, separar papéis do banco para consultas e migrações, testar restauração e realizar revisão de acessibilidade e segurança. Implantar controle de saída e segregação de manutenção. Usar read-only até haver uma decisão de identidade. Não expor publicamente nem confiar apenas em VPN ou em botões ocultos.
-
-A importação privada do ZIP produz miniaturas de até 256 px sem EXIF. Nunca colocar o arquivo ou as fotos em public, Git, imagens Docker, registros de testes ou serviços externos. A API fornece as fotos com Cache-Control privado e no-store. O otimizador de imagens do Next.js está desativado para não compartilhar cópias em cache entre as instâncias. Preservar a restrição de acesso ao banco e a suas cópias de segurança.

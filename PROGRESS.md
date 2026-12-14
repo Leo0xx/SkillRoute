@@ -1,6 +1,6 @@
 # SkillRoute • ponto de retomada
 
-Atualizado em 13 de dezembro de 2026. Versão 0.6.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
+Atualizado em 14 de dezembro de 2026. Versão 0.6.0. A referência de escopo é PRODUCT_REQUIREMENTS.md. O projeto começou com um README de uma linha. **Autenticação e RBAC individual estão fora do escopo atual.** Sem deployment público.
 
 ## Entregue na versão 0.6.0
 
@@ -113,7 +113,7 @@ Importação em lote de outros cadastros pela interface, anexos de credenciais, 
 
 ## Retomada
 
-1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório já carregado, usar `npm run cyber -- start` em 3200. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
+1. Conferir `docker compose ps` e iniciar o banco com `docker compose up -d --wait db` se necessário. Preservar o volume. Para o diretório local, usar `npm run cyber -- start` em 3200. Se o serviço VPN estiver instalado, verificar `systemctl --user status skillroute-vpn` em vez de iniciar um segundo processo. Se faltar o build, seguir o [README](README.md). A demonstração editável usa `npm run dev` em 3000. No clone novo, o arquivo privado precisa ser fornecido separadamente. A amostra de teste usa 3210.
 2. Confirmar o responsável pela Riverbed e quais produtos, módulos e atividades detalhar para os fabricantes ainda sem catálogo específico. Registrar níveis apenas com informação autorizada e metas após validação.
 3. Avançar na compatibilidade da importação e planejar a paginação da projeção principal. Usar bases fictícias para testar restauração e concorrência. Conferir espaço livre antes de novas imagens Docker ou novos bancos descartáveis. Não remover o volume de dados. Consulte [ROADMAP.md](ROADMAP.md).
 
@@ -125,3 +125,9 @@ Proxy opcional para uma origem privada com diretório local somente leitura. Doi
 Migração 0005 aplicada localmente com backup prévio do diretório. Importação pelo nome completo e segunda execução sem alterações. Conferidas as oito associações com os arquivos do ZIP e preservados os 29 vínculos. A demonstração e o laboratório não fornecem imagens privadas. Sem dados pessoais ou capturas da equipe no Git.
 
 Build, TypeScript, 34 testes unitários, 8 cenários Playwright de diretório e fotos no laboratório. Conferência local do painel, pessoas, perfil, matriz, grafo e fallback em claro e escuro, a 390 e 1440 px. Bloqueado também o cache do otimizador de imagens entre instâncias. Para outra instalação, seguir [Fotos dos técnicos](README.md#fotos-dos-técnicos).
+
+### Acesso por IP privado e porta
+
+Serviço opcional de usuário para Linux, HTTPS com certificado de cliente e faixa DHCP inclusiva. O acesso diário usa o endereço do servidor na porta 3200 pela VPN. O roteiro de instalação, renovação e revogação está no [README](README.md#consulta-pela-vpn-sem-túnel-ssh).
+
+Cinco testes de VPN passaram em loopback, incluindo os limites da faixa, mudança de IP, certificado ausente ou divergente, bloqueio de escrita e validação da origem. Unidade verificada com systemd-analyze --user verify. Ensaio isolado com Next, PostgreSQL, Chromium e PFX temporário, endereços simulados em loopback e verificação separada da cadeia TLS com Node. Não houve abertura da rede externa. Ainda é necessário instalar no servidor de destino e validar no Windows, na VPN real e após reiniciar o host. Sem alteração nas demais funcionalidades pendentes.

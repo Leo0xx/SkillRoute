@@ -54,7 +54,7 @@ npm run cyber -- apply ../skillroute-local/equipe.csv
 npm run cyber -- start
 ```
 
-**Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador. Para acesso privado pela VPN, veja a seção abaixo. Quem tem acesso local pode consultar e exportar o diretório.
+**Retomar** — Com a base e o build prontos, basta subir o serviço db e executar `npm run cyber -- start`. Acesse [o diretório local](http://127.0.0.1:3200). Para atualizar o código, pare o servidor em 3200, faça backup, gere o build e rode migrate antes de reiniciar. Use a alternativa de build com WebAssembly acima se necessário. Evite compartilhar o computador. Para acesso automático pela VPN, siga o [guia para Linux e Windows](#consulta-pela-vpn-sem-túnel-ssh). Quem tem acesso local pode consultar e exportar o diretório.
 
 **Adicionar vínculos** — A prévia consulta a base já migrada. Mostra pessoas novas (added), vínculos novos (links), já existentes no arquivo e na base (unchanged) e omitidos que serão mantidos (preserved). Apenas apply grava. Divergência de grafia, ambiguidade ou cadastro inativo interrompem a operação. Reaplicar o mesmo arquivo preserva os vínculos existentes. Omitir uma linha não remove a atribuição. A identificação usa o nome completo, sem distinguir maiúsculas. Verifique homônimos e alterações de grafia antes de aplicar. Remoções e renomeações ainda exigem revisão manual.
 
@@ -87,7 +87,7 @@ npm run cyber -- start
 
 O ZIP deve conter uma foto por nome completo, por exemplo `Ana Costa.png`. O importador aceita PNG, JPEG e WebP estáticos em subpastas e ignora diferenças de acentos, espaços e caixa. Limites de 32 MiB para o ZIP, 64 MiB descompactados, 100 imagens, 16 MiB e 32 megapixels por imagem. Sem correspondência única entre as pessoas ativas, o lote inteiro é recusado. Repetir o mesmo ZIP não duplica registros. Para substituir uma foto, importe só a nova e recarregue a página. Pessoas omitidas conservam suas fotos. Não há upload pela web.
 
-O Git não transporta os dados privados. É necessário importar o arquivo uma vez em cada base do diretório. A demonstração e o laboratório usam iniciais.
+Se for ativar o serviço HTTPS a seguir, omita a última linha da sequência acima. O Git não transporta os dados privados. É necessário importar o arquivo uma vez em cada base do diretório. A demonstração e o laboratório usam iniciais.
 
 ## Experimentar o fluxo da demonstração
 
@@ -166,18 +166,56 @@ TEST_URL=http://127.0.0.1:3011 E2E_WRITE=true E2E_VOLUME=true npm run test:e2e -
 
 ## Consulta pela VPN sem túnel SSH
 
-O diretório continua em 127.0.0.1:3200. O proxy opcional escuta no IPv4 privado do servidor e aceita um único IPv4 privado de origem. Use somente em rede com VPN criptografada, controle de origem e cliente exclusivo. Confirme com a administração da rede que a origem não é um gateway NAT compartilhado. O proxy usa HTTP sem TLS e não autentica pessoas. Restrinja também no firewall. Não encaminhe a porta para a internet.
+**Uso diário** — Conecte a VPN e abra o favorito `https://IP-PRIVADO-DO-SERVIDOR:3200`. Use **https://** explicitamente. Se o navegador pedir, selecione o certificado “SkillRoute dispositivo”. O cliente pode receber outro endereço a cada conexão, desde que esteja na faixa configurada. O IP do servidor deve permanecer fixo.
 
-Com o build e a base real prontos, execute em terminais separados, na raiz do projeto, com Node 24.2 ou posterior. Substitua o segundo IP pelo endereço exclusivo do cliente visto pelo servidor.
+### 1. Preparar o servidor uma vez
+
+Para uma instalação existente em Linux com systemd de usuário, Node 24.2 ou superior, OpenSSL 3, Docker Compose v2 e banco local já populado. Use a conta habitual com acesso ao Docker. O acesso por IP exige que a VPN preserve a origem do cliente. Confirme a faixa do DHCP vista pelo servidor e restrinja a entrada TCP 3200 à mesma faixa no firewall. Mantenha o PostgreSQL no loopback. Não faça redirecionamento de portas na internet.
+
+Pare pelo terminal os processos antigos de `cyber -- start` e `vpn.mjs` com Ctrl+C. Para atualizar o projeto e carregar as fotos, siga [Fotos dos técnicos](#fotos-dos-técnicos) até a importação, sem iniciar o servidor manual. Se já atualizou e fez o build, não precisa repetir.
+
+Os endereços abaixo são fictícios. Troque o primeiro pelo endereço privado **do servidor** e o segundo pela **faixa dos clientes da VPN**. O formato aceita o último octeto final ou o endereço final completo, ambos inclusivos, na mesma sub-rede /24. Por exemplo, `10.0.0.100-200` libera apenas as origens entre `10.0.0.100` e `10.0.0.200`, ainda sujeitas ao certificado.
 
 ```bash
-npm run cyber -- start
+cd ~/SkillRoute
+ip -4 -brief address
+npm run vpn -- setup 192.168.1.10 10.0.0.100-200
 ```
+
+Execute em terminal privado sem gravação. Guarde a senha do PFX que aparece uma única vez e o SHA-256 do CER. O comando cria as credenciais sob `~/.config/skillroute-vpn/` com permissão restrita. Não sobrescreve uma configuração existente e não abre a porta.
+
+### 2. Instalar os certificados uma vez no Windows
+
+Use SFTP, por exemplo WinSCP, para trazer **somente** `SkillRoute.cer` e `SkillRoute.pfx` dessa pasta ao computador autorizado. Nunca transfira `server.key`. Abra o PowerShell na pasta recebida e compare o resultado abaixo com o SHA-256 exibido no servidor antes de instalar.
+
+```powershell
+(Get-FileHash .\SkillRoute.cer -Algorithm SHA256).Hash
+```
+
+1. Se os valores coincidirem e a política da empresa permitir uma autoridade local, abra `SkillRoute.cer`. Em **Instalar certificado**, selecione **Usuário atual** e **Autoridades de Certificação Raiz Confiáveis**. Isso adiciona confiança ao perfil do Windows. Em equipamento gerenciado, siga a política da TI. Não ignore alertas de certificado.
+2. Abra `SkillRoute.pfx` com **Usuário atual**, informe a senha e escolha **Pessoal**. Mantenha desmarcada a opção de exportar a chave. Feche e abra novamente o Edge ou o Chrome.
+3. O PFX com a senha permite reproduzir o acesso. Após testar, remova as cópias de transporte do PFX no servidor e no computador conforme a política da empresa. O serviço precisa dos demais arquivos gerados.
+
+### 3. Iniciar automaticamente
+
+No Linux, na pasta do projeto, use a mesma conta da etapa 1. O último comando deve mostrar `Linger=yes`.
 
 ```bash
-node scripts/vpn.mjs 192.168.1.10 10.0.0.5
+npm run vpn -- install
+loginctl enable-linger "$USER"
+loginctl show-user "$USER" -p Linger
 ```
 
-Acesse http://192.168.1.10:3200 pela VPN. O proxy permite GET, HEAD e POST somente para /api/assistant com origem validada. Erro 403 indica origem ou Host recusado. Erro 502 indica falha ao consultar o serviço local. Para revogar o acesso, pare o proxy com Ctrl+C. Se o IP do cliente mudar, pare o proxy antes de liberar a origem nova. Reserve 127.0.0.1:3200 exclusivamente para o diretório.
+Se o sistema pedir privilégios para habilitar o linger, solicite esse ajuste à administração. O linger mantém o gerenciador de serviços da sua conta ativo sem sessão aberta. O Docker também precisa iniciar com o Linux. O serviço roda o diretório e o acesso HTTPS juntos. Não inicie um segundo processo na porta 3200.
 
-Teste com a porta local 3200 livre usando `node --test tests/vpn.test.mjs`.
+Conecte a VPN e abra, por exemplo, `https://192.168.1.10:3200`. Salve o endereço completo nos favoritos. Valide com o terminal fechado e após reconectar a VPN. Para testar sem instalar a unidade, use `npm run cyber -- secure` depois das etapas 1 e 2 e pare com Ctrl+C antes de instalar.
+
+### Operação e revogação
+
+- **Estado** — `systemctl --user status skillroute-vpn` e `journalctl --user -u skillroute-vpn -n 40 --no-pager`. O comando `npm run vpn -- check` verifica apenas o diretório local e o modo de leitura. Teste o endereço HTTPS no computador autorizado para verificar o caminho completo.
+- **Atualização** — `systemctl --user stop skillroute-vpn`, backup, atualização do código, `npm ci`, `npm run build`, `npm run cyber -- migrate` e `systemctl --user start skillroute-vpn`. Não repita a emissão de certificados a cada atualização.
+- **Interromper o acesso e desativar a inicialização** — `systemctl --user disable --now skillroute-vpn`. Isso também para o diretório local, preservando o banco. Para consulta somente no servidor, volte a `npm run cyber -- start`.
+- **Perda do dispositivo, troca de servidor ou renovação** — Desative o serviço imediatamente. Retire a configuração antiga de uso movendo `~/.config/skillroute-vpn` para uma pasta privada de quarentena. Remova do Windows apenas os certificados correspondentes à emissão antiga. Repita as três etapas. Os certificados do servidor e cliente valem 365 dias. A emissão nova recusa o PFX antigo.
+- **Diagnóstico** — Falha TLS indica, entre outras causas, PFX ausente ou expirado, autoridade não confiável ou IP incorreto. Erro 403 pode indicar origem fora da faixa, NAT, certificado diferente do esperado ou Host inválido. Em caso de NAT compartilhado, revise a rota com a equipe de rede antes de ampliar o acesso. Consulte [operação](DEPLOYMENT.md) e [segurança](SECURITY.md).
+
+O modo manual anterior `node scripts/vpn.mjs <IP-servidor> <IP-cliente>` usa HTTP e exige IP fixo exclusivo em VPN criptografada. É incompatível com a faixa DHCP. O modo automático usa somente HTTPS com certificado obrigatório. Os testes locais usam `node --test tests/vpn.test.mjs` com a porta de loopback 3200 livre.

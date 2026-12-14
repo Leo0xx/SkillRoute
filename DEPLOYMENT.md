@@ -71,4 +71,10 @@ Após o backup, pare as instâncias da aplicação, mantenha o banco ativo e atu
 
 Com as quatro migrações já aplicadas, não há mudança de schema. Após o backup, pare as instâncias web, atualize as dependências com npm ci e gere novamente o build. Não recarregue a equipe. A etapa de importação de notas é exclusiva da demonstração local. Para ensaio de volume use uma base descartável conforme README. Continue mantendo o diretório real somente em leitura e em loopback.
 
-O diretório aceita um proxy opcional para um cliente VPN exclusivo. Consulte a seção de VPN no README antes de ativar. O processo local permanece restrito ao loopback.
+## Diretório com fotos e serviço VPN opcional
+
+Faça backup da base skillroute_cyber e aplique a migração aditiva 0005 com o procedimento de [fotos](README.md#fotos-dos-técnicos). Não recarregue o CSV nem execute o seed sobre o diretório. O ZIP é necessário apenas para carregar ou trocar imagens. O dump completo passa a incluir fotos.
+
+O [guia de VPN](README.md#consulta-pela-vpn-sem-túnel-ssh) cobre HTTPS em Linux com systemd e um cliente Windows. A instalação é optativa e usa o build do host. O serviço de usuário em ~/.config/systemd/user/skillroute-vpn.service chama Docker Compose para iniciar o contêiner db existente, usa o caminho absoluto do Node que fez a instalação, verifica o modo de leitura via API e tenta reiniciar após falhas. Se o contêiner não existir, recrie apenas o serviço db com o volume original. Verifique o caminho do executável na unidade após atualizar o Node. O serviço não sobrescreve uma unidade diferente. Após revisão de alterações na unidade execute systemctl --user daemon-reload.
+
+Use o modo HTTPS apenas quando o IP do servidor estiver presente em uma interface do host. O processo abre o Next em 127.0.0.1:3200 antes de escutar no IP privado configurado. A porta do Postgres permanece restrita ao host. Se o ambiente não tiver gerenciador systemd de usuário, utilize o comando de primeiro plano do README sob um supervisor aprovado pela equipe de infraestrutura.
