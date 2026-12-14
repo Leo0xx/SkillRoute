@@ -28,3 +28,7 @@ export function guard(req: Request, write = false, maxBytes = 12000) {
 export const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
 export const ok = (value: unknown) =>
   NextResponse.json(value, { headers: { 'Cache-Control': 'no-store' } })
+export const directoryPhotos = () =>
+  process.env.DIRECTORY_MODE === 'true' &&
+  process.env.DEMO_DATA === 'false' &&
+  process.env.APP_MODE === 'read-only'

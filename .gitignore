@@ -16,3 +16,8 @@ next-env.d.ts
 *.[Xx][Ll][Ss][XxMm]
 *.[Cc][Ss][Vv]
 !tests/fixtures/directory.csv
+
+# Fotos privadas do diretório
+*.[Zz][Ii][Pp]
+/photos/
+/public/photos/

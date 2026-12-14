@@ -3,7 +3,7 @@ import { VendorMark } from '@/components/vendor-mark'
 import { useState } from 'react'
 import { ReactFlow, Background, Controls, MiniMap, type Node, type Edge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useApp, Select, Empty, PersonLink, Contact } from '@/components/shared'
+import { useApp, Select, Empty, PersonLink, Contact, Avatar } from '@/components/shared'
 import { eligible, levels } from '@/domain/metrics'
 export default function Graph() {
   const { m, go, open } = useApp()
@@ -56,7 +56,16 @@ export default function Graph() {
       0,
     )
     persons.forEach((person, i) =>
-      add('p' + person.id, person.name, (i - (persons.length - 1) / 2) * 210, 160, 'n' + n.id),
+      add(
+        'p' + person.id,
+        <span className="flex graphPerson">
+          <Avatar p={person} />
+          <span>{person.name}</span>
+        </span>,
+        (i - (persons.length - 1) / 2) * 210,
+        160,
+        'n' + n.id,
+      ),
     )
   } else if (n && r) {
     let parent = ''

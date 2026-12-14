@@ -14,3 +14,8 @@ playwright-report
 *.[Xx][Ll][Ss]
 *.[Xx][Ll][Ss][XxMm]
 *.[Cc][Ss][Vv]
+
+# Fotos privadas do diretório
+*.[Zz][Ii][Pp]
+/photos/
+/public/photos/

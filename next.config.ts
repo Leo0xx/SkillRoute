@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 const config: NextConfig = {
   output: process.env.CONTAINER_BUILD === 'true' ? 'standalone' : undefined,
+  // As miniaturas já chegam prontas. O otimizador criaria um cache público entre instâncias.
+  images: { unoptimized: true },
   devIndicators: false,
   poweredByHeader: false,
   serverExternalPackages: ['pg'],

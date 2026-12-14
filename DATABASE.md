@@ -13,6 +13,7 @@ erDiagram
   Catalog ||--o{ VendorAssignment : fabricante
   Assessment ||--|{ Revision : historico
   Employee ||--o{ Credential : obtem
+  Employee ||--o| EmployeePhoto : retrato
   Catalog ||--o{ Credential : referente
 ```
 
@@ -51,3 +52,7 @@ A emissão e a expiração são dias de calendário. O vencimento vale até o fi
 O schema continua na migração 0004. O par pessoa e competência identifica uma avaliação. As decisões passam pela projeção de pessoas e competências ativas. Cabeçalhos e nomes são comparados sem diferença de caixa ou acentos. Homônimos exigem e-mail ou identificador inequívoco. Alterações usam updatedAt na prévia para verificar concorrência. Mudar a validade da competência antes de confirmar também invalida a prévia.
 
 Uma nota nova ou modificada recebe a data da operação, o prazo de revisão da competência e status pending. A nota anterior continua em Revision. Evidências e observações existentes são mantidas. Notas de mesmo nível, campos vazios e repetições idênticas não geram eventos. O lote inteiro é revertido em caso de falha. O arquivo não é armazenado no PostgreSQL.
+
+## Migração 0005_employee_photo
+
+EmployeePhoto armazena uma miniatura WebP opcional por pessoa. A chave employeeId referencia Employee com remoção em cascata. O banco limita o conteúdo binário a 512 KiB. O importador associa nomes completos em transação serializável e registra um evento por imagem alterada. Fotos não afetam as métricas nem os vínculos. A rota de dados informa somente IDs com foto. A consulta individual verifica se pessoa, equipe e departamento continuam ativos.

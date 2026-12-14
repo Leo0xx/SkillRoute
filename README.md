@@ -71,6 +71,24 @@ ROSTER_LAB=true TEST_URL=http://127.0.0.1:3210 CAPTURE=true npm run test:e2e -- 
 
 Experimente “Quem atende Arista Network?” ou “Quem faz POC de Gigamon?”. A matriz de vínculos mostra as atribuições por fabricante. Competências dependem de avaliações. Confira o painel [claro](docs/screenshots/directory-light.png), [escuro](docs/screenshots/directory-dark.png), [móvel](docs/screenshots/directory-mobile.png) e a [matriz](docs/screenshots/directory-matrix.png). As capturas usam a equipe fictícia do laboratório.
 
+### Fotos dos técnicos
+
+No servidor com o diretório já populado, pare a instância em 3200, faça [backup da base privada](DEPLOYMENT.md) e atualize o código. Guarde o ZIP original fora do projeto, em pasta privada. Ajuste o caminho conforme necessário.
+
+```bash
+git pull --ff-only
+npm ci
+docker compose up -d --wait db
+npm run build
+npm run cyber -- migrate
+npm run cyber -- photos "../skillroute-local/fotos tecnico.zip"
+npm run cyber -- start
+```
+
+O ZIP deve conter uma foto por nome completo, por exemplo `Ana Costa.png`. O importador aceita PNG, JPEG e WebP estáticos em subpastas e ignora diferenças de acentos, espaços e caixa. Limites de 32 MiB para o ZIP, 64 MiB descompactados, 100 imagens, 16 MiB e 32 megapixels por imagem. Sem correspondência única entre as pessoas ativas, o lote inteiro é recusado. Repetir o mesmo ZIP não duplica registros. Para substituir uma foto, importe só a nova e recarregue a página. Pessoas omitidas conservam suas fotos. Não há upload pela web.
+
+O Git não transporta os dados privados. É necessário importar o arquivo uma vez em cada base do diretório. A demonstração e o laboratório usam iniciais.
+
 ## Experimentar o fluxo da demonstração
 
 1. Abra Skills Matrix e filtre por SentinelOne, AI Security, Apresentação técnica e nível mínimo Autônomo. Em Filtros, selecione Validada.

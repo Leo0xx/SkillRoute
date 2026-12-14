@@ -132,13 +132,19 @@ export function SearchBox({
   )
 }
 export function Avatar({ p }: { p: Person }) {
+  const { data } = useApp()
+  const [failed, fail] = useState<number>()
   return (
-    <span className={'avatar av' + (p.id % 5)}>
-      {p.name
-        .split(' ')
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join('')}
+    <span className={'avatar av' + (p.id % 5)} aria-hidden="true">
+      {failed !== p.id && data.photoIds?.includes(p.id) ? (
+        <img src={'/api/photos/' + p.id} alt="" onError={() => fail(p.id)} />
+      ) : (
+        p.name
+          .split(' ')
+          .map((n) => n[0])
+          .slice(0, 2)
+          .join('')
+      )}
     </span>
   )
 }

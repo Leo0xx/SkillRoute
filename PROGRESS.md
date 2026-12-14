@@ -119,3 +119,9 @@ Importação em lote de outros cadastros pela interface, anexos de credenciais, 
 
 ## 14 de dezembro de 2026
 Proxy opcional para uma origem privada com diretório local somente leitura. Dois testes passaram com backend simulado via node --test tests/vpn.test.mjs. Validação na VPN real pendente.
+
+### Fotos no diretório privado
+
+Migração 0005 aplicada localmente com backup prévio do diretório. Importação pelo nome completo e segunda execução sem alterações. Conferidas as oito associações com os arquivos do ZIP e preservados os 29 vínculos. A demonstração e o laboratório não fornecem imagens privadas. Sem dados pessoais ou capturas da equipe no Git.
+
+Build, TypeScript, 34 testes unitários, 8 cenários Playwright de diretório e fotos no laboratório. Conferência local do painel, pessoas, perfil, matriz, grafo e fallback em claro e escuro, a 390 e 1440 px. Bloqueado também o cache do otimizador de imagens entre instâncias. Para outra instalação, seguir [Fotos dos técnicos](README.md#fotos-dos-técnicos).

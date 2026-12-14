@@ -63,6 +63,7 @@ export function serialize<T>(data: T): Json<T> {
   return JSON.parse(JSON.stringify(data))
 }
 export type Data = Json<Awaited<ReturnType<typeof readAll>>> & {
+  photoIds: number[]
   provider: boolean
   write: boolean
   demo: boolean

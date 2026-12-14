@@ -1102,6 +1102,8 @@ summary:hover,
 }
 .avatar {
   display: inline-grid;
+  overflow: hidden;
+  grid-template: 100% / 100%;
   place-items: center;
   width: 40px;
   height: 40px;
@@ -1111,6 +1113,17 @@ summary:hover,
   background: var(--wash);
   color: var(--accent);
   font-weight: 640;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.graphPerson .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
 }
 .av1 {
   color: #1c7392;

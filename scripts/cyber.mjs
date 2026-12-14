@@ -10,13 +10,14 @@ if (!['localhost', '127.0.0.1'].includes(url.hostname) || url.pathname !== '/ski
 url.pathname = lab ? '/skillroute_lab' : '/skillroute_cyber'
 const port = lab ? '3210' : '3200'
 const commands = {
+  photos: ['--import', 'tsx', 'prisma/photos.ts', file],
   migrate: ['prisma/deploy-wasm.mjs'],
   preview: ['--import', 'tsx', 'prisma/roster.ts', 'preview', file],
   apply: ['--import', 'tsx', 'prisma/roster.ts', 'apply', file],
   start: ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port],
 }
 if (!Object.hasOwn(commands, action) || commands[action].includes(undefined))
-  throw Error('Use migrate, preview <CSV>, apply <CSV> ou start.')
+  throw Error('Use migrate, preview <CSV>, apply <CSV>, photos <ZIP> ou start.')
 if (lab && file && resolve(file) !== resolve('tests/fixtures/directory.csv'))
   throw Error('Use somente a amostra fictícia tests/fixtures/directory.csv no laboratório.')
 const proc = spawn(process.execPath, commands[action], {
