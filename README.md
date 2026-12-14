@@ -219,3 +219,26 @@ Conecte a VPN e abra, por exemplo, `https://192.168.1.10:3200`. Salve o endereç
 - **Diagnóstico** — Falha TLS indica, entre outras causas, PFX ausente ou expirado, autoridade não confiável ou IP incorreto. Erro 403 pode indicar origem fora da faixa, NAT, certificado diferente do esperado ou Host inválido. Em caso de NAT compartilhado, revise a rota com a equipe de rede antes de ampliar o acesso. Consulte [operação](DEPLOYMENT.md) e [segurança](SECURITY.md).
 
 O modo manual anterior `node scripts/vpn.mjs <IP-servidor> <IP-cliente>` usa HTTP e exige IP fixo exclusivo em VPN criptografada. É incompatível com a faixa DHCP. O modo automático usa somente HTTPS com certificado obrigatório. Os testes locais usam `node --test tests/vpn.test.mjs` com a porta de loopback 3200 livre.
+
+## Atualização do diretório pelo PuTTY
+
+Para Ubuntu com o serviço de usuário skillroute-vpn ativo, branch main limpa, Node 24, Docker Compose e banco skillroute_cyber local. Execute com a conta da instalação, sem sudo. Mantenha a sessão aberta até terminar. Reserve espaço para o dump, o build e as dependências anteriores.
+
+Na primeira vez, carregue o atualizador sem alterar o código em execução. O próprio script aplica a atualização.
+
+```bash
+cd ~/SkillRoute &&
+git fetch origin main &&
+git show FETCH_HEAD:scripts/update.sh > .git/skillroute-bootstrap.sh &&
+bash .git/skillroute-bootstrap.sh
+```
+
+Nas próximas vezes, de qualquer pasta, execute apenas
+
+```bash
+~/SkillRoute/scripts/update.sh
+```
+
+O script compara a revisão instalada em .next/skillroute-revision com origin/main. Sem marcador, recompila mesmo após um pull manual, reinstala as dependências e verifica migrações pendentes. Depois, executa npm ci e migrações conforme os arquivos alterados. Se a versão já estiver instalada, verifica o serviço sem interrompê-lo. O serviço fica indisponível durante a compilação. Aguarde a confirmação e confira o HTTPS no navegador. O teste automático consulta o diretório local em leitura, sem usar o certificado pessoal.
+
+Consulte DEPLOYMENT.md para backup e recuperação. Teste o fluxo isolado com `bash tests/update.sh` e a VPN com `node --test tests/vpn.test.mjs` em ambiente de desenvolvimento.

@@ -135,3 +135,7 @@ Cinco testes de VPN passaram em loopback, incluindo os limites da faixa, mudanç
 ### Atalho da busca global
 
 O cabeçalho exibe Ctrl K no Windows e Linux e ⌘ K em dispositivos Apple, conforme a plataforma informada pelo navegador. O tratamento do teclado foi preservado. TypeScript e quatro testes Playwright passaram, incluindo as três plataformas simuladas no Chromium e os temas claro e escuro.
+
+## Atualizador do diretório
+
+scripts/update.sh atualiza main por avanço direto, preserva o build anterior, verifica o dump e testa o serviço. bash tests/update.sh passou com Git real e npm, Docker e systemd simulados, incluindo falhas de backup, build, partida e migração. node --test tests/vpn.test.mjs passou nos cinco testes. Pendente validação no servidor Ubuntu real.
