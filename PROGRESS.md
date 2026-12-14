@@ -131,3 +131,7 @@ Build, TypeScript, 34 testes unitários, 8 cenários Playwright de diretório e 
 Serviço opcional de usuário para Linux, HTTPS com certificado de cliente e faixa DHCP inclusiva. O acesso diário usa o endereço do servidor na porta 3200 pela VPN. O roteiro de instalação, renovação e revogação está no [README](README.md#consulta-pela-vpn-sem-túnel-ssh).
 
 Cinco testes de VPN passaram em loopback, incluindo os limites da faixa, mudança de IP, certificado ausente ou divergente, bloqueio de escrita e validação da origem. Unidade verificada com systemd-analyze --user verify. Ensaio isolado com Next, PostgreSQL, Chromium e PFX temporário, endereços simulados em loopback e verificação separada da cadeia TLS com Node. Não houve abertura da rede externa. Ainda é necessário instalar no servidor de destino e validar no Windows, na VPN real e após reiniciar o host. Sem alteração nas demais funcionalidades pendentes.
+
+### Atalho da busca global
+
+O cabeçalho exibe Ctrl K no Windows e Linux e ⌘ K em dispositivos Apple, conforme a plataforma informada pelo navegador. O tratamento do teclado foi preservado. TypeScript e quatro testes Playwright passaram, incluindo as três plataformas simuladas no Chromium e os temas claro e escuro.

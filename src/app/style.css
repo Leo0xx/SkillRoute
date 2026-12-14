@@ -339,6 +339,7 @@ header > .icon:first-child {
   margin-left: auto;
 }
 kbd {
+  white-space: nowrap;
   margin-left: auto;
   border-radius: 5px;
   padding: 1px 5px;

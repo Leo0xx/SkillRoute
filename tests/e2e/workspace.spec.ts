@@ -1,4 +1,22 @@
 import { test, expect } from '@playwright/test'
+for (const platform of ['Win32', 'Linux x86_64', 'MacIntel']) {
+  test('atalho da busca global em ' + platform, async ({ page }) => {
+    const mac = platform === 'MacIntel'
+    await page.emulateMedia({ colorScheme: mac ? 'dark' : 'light' })
+    await page.addInitScript(
+      (value) => Object.defineProperty(navigator, 'platform', { value }),
+      platform,
+    )
+    await page.goto('/')
+    const hint = page.locator('.global kbd')
+    await expect(hint).toBeVisible()
+    await expect(hint).toHaveText(mac ? 'K' : 'Ctrl K')
+    await expect(hint.locator('svg')).toHaveCount(mac ? 1 : 0)
+    await page.keyboard.press(mac ? 'Meta+k' : 'Control+k')
+    await expect(page.getByRole('dialog', { name: 'Busca global' })).toBeVisible()
+  })
+}
+
 test('navegação, temas, catálogo e busca global', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Visão geral de competências' })).toBeVisible()

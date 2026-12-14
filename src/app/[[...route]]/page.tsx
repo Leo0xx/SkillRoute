@@ -326,6 +326,7 @@ export default function App() {
     notify('Alterações salvas.')
   }
   if (!data || !m || error) return <Loader error={error} retry={refresh} />
+  const usesCommand = /^(Mac|iPhone|iPad|iPod)/i.test(navigator.platform)
   const group = navigation.find(([, items]) => items.some(([k]) => k === page))?.[0]
   return (
     <Store.Provider
@@ -405,12 +406,15 @@ export default function App() {
               <ChevronRight />
               {pages.find(([k]) => k === page)?.[1]}
             </div>
-            <button className="global" onClick={() => open({ kind: 'palette' })} title="Busca global">
+            <button
+              className="global"
+              aria-keyshortcuts={usesCommand ? 'Meta+K' : 'Control+K'}
+              onClick={() => open({ kind: 'palette' })}
+              title="Busca global"
+            >
               <Search />
               <span>Buscar no SkillRoute</span>
-              <kbd>
-                <Command /> K
-              </kbd>
+              <kbd aria-hidden="true">{usesCommand ? <Command /> : 'Ctrl'} K</kbd>
             </button>
             <Theme compact />
             <div className="env">
